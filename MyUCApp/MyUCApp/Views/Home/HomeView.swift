@@ -19,6 +19,7 @@ struct HomeActions {
 struct HomeView: View {
     
     @State var isStoolTypeSheetPresented = false
+    @State var showStoolHistoryView = false
     
     var data: HomeDisplayData = .sample
     var actions: HomeActions = HomeActions()
@@ -35,7 +36,7 @@ struct HomeView: View {
                         onPickType: {
                             isStoolTypeSheetPresented = true
                         },
-                        onHistory: actions.openBowelHistory
+                        onHistory: { showStoolHistoryView = true }
                     )
                     MedicationCard(
                         taken: data.takenMedicationSlots,
@@ -56,6 +57,11 @@ struct HomeView: View {
             .background(Theme.background.ignoresSafeArea())
             .sheet(isPresented: $isStoolTypeSheetPresented) {
                 StoolTypeSheet()
+            }
+            .sheet(isPresented: $showStoolHistoryView) {
+                NavigationStack {
+                    StoolHistoryView()
+                }
             }
         }
     }

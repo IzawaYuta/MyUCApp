@@ -33,7 +33,7 @@ struct StoolHistoryView: View {
         }
         .background(Theme.background.ignoresSafeArea())
         .navigationTitle("排便の履歴")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -44,7 +44,7 @@ private struct SummaryCard: View {
     let date: Date
     
     var body: some View {
-        HStack {
+        HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("今日の排便")
                     .font(.system(size: 14, weight: .bold))
@@ -91,9 +91,7 @@ private struct StoolRecordCard: View {
                 .padding(.trailing, 14)
                 .padding(.vertical, 3)
                 .background(Theme.accent, in: Capsule())
-                
-                Spacer()
-                
+                    
                 Text(HomeFormatters.time.string(from: record.recordedAt))
                     .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(Theme.primaryText)

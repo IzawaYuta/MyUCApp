@@ -17,6 +17,9 @@ struct HomeActions {
 // MARK: - ホーム画面
 
 struct HomeView: View {
+    
+    @State var isStoolTypeSheetPresented = false
+    
     var data: HomeDisplayData = .sample
     var actions: HomeActions = HomeActions()
     
@@ -29,7 +32,9 @@ struct HomeView: View {
                     BowelCard(
                         count: data.bowelCount,
                         onQuickAdd: actions.addBowelQuickly,
-                        onPickType: actions.openBowelTypePicker,
+                        onPickType: {
+                            isStoolTypeSheetPresented = true
+                        },
                         onHistory: actions.openBowelHistory
                     )
                     MedicationCard(
@@ -49,6 +54,9 @@ struct HomeView: View {
                 .padding(.bottom, 24)
             }
             .background(Theme.background.ignoresSafeArea())
+            .sheet(isPresented: $isStoolTypeSheetPresented) {
+                StoolTypeSheet()
+            }
         }
     }
 }

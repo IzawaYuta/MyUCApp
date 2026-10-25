@@ -40,12 +40,12 @@ struct StoolTypeSheet: View {
             recordButton
         }
         .padding(.horizontal, 18)
-        .padding(.top, 20)
-        .padding(.bottom, 16)
+        .padding(.top, 30)
+        .padding(.bottom, 1)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Theme.card.ignoresSafeArea())
-        .presentationDetents([.medium])
-        .presentationDragIndicator(.visible)
+        .presentationDetents([.height(360)])
+        .presentationDragIndicator(.hidden)
     }
     
     // MARK: 見出し
@@ -56,7 +56,7 @@ struct StoolTypeSheet: View {
                 Text("排便の種類を選ぶ")
                     .font(.system(size: 18, weight: .bold))
                     .foregroundStyle(Theme.primaryText)
-                Text("当てはまるものをすべて選べます")
+                Text("当てはまるものを複数選べます")
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.secondaryText)
             }
@@ -77,26 +77,29 @@ struct StoolTypeSheet: View {
     
     private var recordButton: some View {
         let count = selection.count
+        
         return Button {
             actions.record(selection)
         } label: {
-            Group {
-                if count > 0 {
-                    Label("\(count)種類を1回として記録", systemImage: "plus")
-                } else {
-                    Text("種類を選んでください")
-                }
+            HStack(spacing: 8) {
+                Image(systemName: "plus")
+                    .font(.system(size: 16, weight: .bold))
+                
+                Text("記録")
+                    .font(.system(size: 16, weight: .bold))
             }
-            .font(.system(size: 16, weight: .bold))
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity)
             .frame(height: 56)
-            .background(count > 0 ? Theme.accent : Color(hex: 0xC9D6D1), in: Capsule())
+            .background(
+                count > 0 ? Theme.accent : Color(hex: 0xC9D6D1),
+                in: Capsule()
+            )
         }
         .buttonStyle(.plain)
         .disabled(count == 0)
     }
-    
+
     // MARK: 選択の切り替え
     
     private func toggle(_ type: StoolType) {

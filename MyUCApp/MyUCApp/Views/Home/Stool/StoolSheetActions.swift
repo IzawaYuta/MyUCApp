@@ -159,7 +159,7 @@ private struct StoolOptionButton: View {
 
 struct StoolTypeSheet_Previews: PreviewProvider {
     static var previews: some View {
-        HomeView()
+        HomeRecordView()
             .sheet(isPresented: .constant(true)) {
                 StoolTypeSheet()
             }

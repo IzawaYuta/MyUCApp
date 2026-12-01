@@ -14,59 +14,6 @@ struct HomeActions {
     var openMealHistory: () -> Void = {}
 }
 
-// MARK: - ホーム画面
-
-struct HomeView: View {
-    
-    @State var isStoolTypeSheetPresented = false
-    @State var showStoolHistoryView = false
-    
-    var data: HomeDisplayData = .sample
-    var actions: HomeActions = HomeActions()
-    
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 14) {
-                    DateHeader(date: data.today)
-                    ConditionButton(action: actions.openCondition)
-                    BowelCard(
-                        count: data.bowelCount,
-                        onQuickAdd: actions.addBowelQuickly,
-                        onPickType: {
-                            isStoolTypeSheetPresented = true
-                        },
-                        onHistory: { showStoolHistoryView = true }
-                    )
-                    MedicationCard(
-                        taken: data.takenMedicationSlots,
-                        onTap: actions.tapMedication,
-                        onHistory: actions.openMedicationHistory
-                    )
-                    MealCard(
-                        recorded: data.recordedMeals,
-                        onTap: actions.tapMeal,
-                        onHistory: actions.openMealHistory
-                    )
-                    NextVisitCard(visit: data.nextVisit, today: data.today)
-                }
-                .padding(.horizontal, 18)
-                .padding(.top, 8)
-                .padding(.bottom, 24)
-            }
-            .background(Theme.background.ignoresSafeArea())
-            .sheet(isPresented: $isStoolTypeSheetPresented) {
-                StoolTypeSheet()
-            }
-            .sheet(isPresented: $showStoolHistoryView) {
-                NavigationStack {
-                    StoolHistoryView()
-                }
-            }
-        }
-    }
-}
-
 // MARK: - 日付
 
 private struct DateHeader: View {
@@ -93,7 +40,7 @@ private struct DateHeader: View {
 
 // MARK: - 今日の体調ボタン
 
-private struct ConditionButton: View {
+struct ConditionButton: View {
     let action: () -> Void
     
     var body: some View {
@@ -101,26 +48,25 @@ private struct ConditionButton: View {
             HStack(spacing: 12) {
                 Image(systemName: "waveform.path.ecg")
                     .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(Theme.accentDark)
+                    .foregroundStyle(Color.green)
                     .frame(width: 44, height: 44)
-                    .background(Theme.accentSoft, in: Circle())
                 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("今日の体調を記録")
                         .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(Theme.primaryText)
+                        .foregroundStyle(Color.white.opacity(0.9))
                     Text("病期・症状を入力する")
                         .font(.system(size: 12))
-                        .foregroundStyle(Theme.secondaryText)
+                        .foregroundStyle(Color.white)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Theme.secondaryText)
+                    .foregroundStyle(.white.opacity(0.8))
             }
             .padding(.horizontal, 16)
             .frame(minHeight: 64)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .cardBackground(cornerRadius: 18, fill: Color.white.opacity(0.3))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("今日の体調を記録する")
@@ -169,60 +115,83 @@ private struct CardHeader: View {
 
 // MARK: - 排便
 
-private struct BowelCard: View {
+struct BowelCard: View {
     let count: Int
     let onQuickAdd: () -> Void
     let onPickType: () -> Void
     let onHistory: () -> Void
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            CardHeader(title: "排便", historyLabel: "排便の履歴を見る", onHistory: onHistory)
-            
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text("\(count)")
-                    .font(.system(size: 40, weight: .bold))
-                Text("回")
-                    .font(.system(size: 16, weight: .medium))
+        VStack(alignment: .leading) {
+            HStack(alignment: .center, spacing: 10) {
+                Image(systemName: "toilet")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(Color.green)
+                    .frame(width: 44, height: 44, alignment: .center)
+                
+                Text("排便を記録")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(Color.white.opacity(0.9))
+                
+                Spacer()
+                
+                Button(action: onHistory) {
+                    HStack(spacing: 2) {
+                        Text("履歴")
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 9, weight: .bold))
+                    }
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.8))
+                    .padding(.leading, 12)
+                    .padding(.trailing, 10)
+                    .padding(.vertical, 6)
+                    .background(Capsule().fill(Color.white.opacity(0.1)))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("排便の履歴を見る")
             }
-            .foregroundStyle(Theme.primaryText)
-            .frame(maxWidth: .infinity, alignment: .trailing)
-            .accessibilityElement(children: .combine)
             
-            // 左：すぐ記録 ／ 右：種類を選ぶ（分割ボタン）
-            HStack(spacing: 2) {
+            
+            HStack(spacing: 10) {
                 Button(action: onQuickAdd) {
                     Label("すぐ記録", systemImage: "plus")
                         .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(.white)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(Theme.accent)
+                        .background(Color.white.opacity(0.7))
+                        .foregroundStyle(Theme.accentDark)
                 }
+                .clipShape(RoundedRectangle(cornerRadius: 13))
                 
                 Button(action: onPickType) {
                     HStack(spacing: 4) {
                         Text("種類を選ぶ")
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 12, weight: .bold))
+                            .font(.system(size: 12, weight: .medium))
                     }
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(Theme.accentDark)
-                    .frame(width: 140)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Color.white.opacity(0.8))
+                    .frame(width: 130)
                     .frame(maxHeight: .infinity)
-                    .background(Theme.accentSoft)
+                    .background(Color.white.opacity(0.2))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 13)
+                            .stroke(Color.white, lineWidth: 1.5)
+                    }
                 }
+                .clipShape(RoundedRectangle(cornerRadius: 13))
             }
-            .buttonStyle(.plain)
             .frame(height: 56)
-            .clipShape(Capsule())
         }
-        .cardStyle()
+        .padding(.horizontal, 15)
+        .padding(.vertical, 15)
+        .cardBackground(cornerRadius: 18, fill: Color.white.opacity(0.3))
     }
 }
 
 // MARK: - 4つの正方形ボタン（服用・食事で共通）
 
-private struct SquareRecordButton: View {
+struct SquareRecordButton: View {
     let title: String
     let symbol: String
     let isDone: Bool
@@ -234,53 +203,86 @@ private struct SquareRecordButton: View {
     let action: () -> Void
     
     var body: some View {
-        VStack(spacing: 6) {
-            Button(action: action) {
-                VStack(spacing: 4) {
-                    Image(systemName: symbol)
-                        .font(.system(size: 22))
-                        .frame(width: 24, height: 24)
-                    Image(systemName: isDone ? "checkmark" : "plus")
-                        .font(.system(size: 20, weight: .bold))
-                }
-                .foregroundStyle(isDone ? Color.white : strongColor)
-                .frame(width: 74, height: 74)
-                .background(
-                    isDone ? strongColor : lightColor.opacity(0.3),
-                    in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-                )
-                .overlay {
-                    if !isDone {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .strokeBorder(borderColor, lineWidth: 1.5)
-                    }
+        Button(action: action) {
+            VStack(spacing: 8) {
+                Image(systemName: symbol)
+                    .font(.system(size: 20, weight: .medium))
+                    .frame(width: 23, height: 23)
+                
+                Text(title)
+                    .font(.system(size: 12, weight: .medium))
+            }
+            .offset(y: 2.5)
+            .foregroundStyle(isDone ? Color.white : strongColor)
+            .frame(width: 74, height: 74)
+            .background(
+                isDone ? strongColor.opacity(0.3) : lightColor.opacity(0.3),
+                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+            )
+            .overlay {
+                if isDone {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(strongColor, lineWidth: 2)
+                } else {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(
+                            borderColor,
+                            style: StrokeStyle(lineWidth: 0.8, dash: [4, 3])
+                        )
                 }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(accessibilityText)
-            
-            Text(title)
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(titleColor)
+            .overlay(alignment: .topTrailing) {
+                if isDone {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 11, weight: .heavy))
+                        .foregroundStyle(Color.black)
+                        .frame(width: 20, height: 20)
+                        .background(Circle().fill(Color.white))
+                        .offset(x: 7, y: -7)
+                }
+            }
         }
+        .buttonStyle(.plain)
         .frame(maxWidth: .infinity)
+        .accessibilityLabel(accessibilityText)
     }
 }
 
-// MARK: - 服用記録
-
-private struct MedicationCard: View {
+struct MedicationCard: View {
     let taken: Set<MedicationSlot>
     let onTap: (MedicationSlot) -> Void
     let onHistory: () -> Void
     
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            CardHeader(
-                title: "服用",
-                historyLabel: "服用の履歴を見る",
-                onHistory: onHistory
-            )
+            HStack(alignment: .center, spacing: 10) {
+                Image(systemName: "pill")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(Color.green)
+                    .frame(width: 44, height: 44, alignment: .center)
+                
+                Text("服用を記録")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(Color.white.opacity(0.9))
+                
+                Spacer()
+                
+                Button(action: onHistory) {
+                    HStack(spacing: 2) {
+                        Text("履歴")
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 9, weight: .bold))
+                    }
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.8))
+                    .padding(.leading, 12)
+                    .padding(.trailing, 10)
+                    .padding(.vertical, 6)
+                    .background(Capsule().fill(Color.white.opacity(0.1)))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("服用の履歴を見る")
+            }
             
             HStack(spacing: 0) {
                 ForEach(MedicationSlot.allCases) { slot in
@@ -289,9 +291,9 @@ private struct MedicationCard: View {
                         title: slot.title,
                         symbol: slot.symbol,
                         isDone: isDone,
-                        lightColor: slot.lightColor,
+                        lightColor: Color.white.opacity(0.35),
                         strongColor: slot.strongColor,
-                        borderColor: slot.borderColor,
+                        borderColor: Color.white,
                         titleColor: slot.strongColor,
                         accessibilityText: isDone ? "\(slot.title)の薬 服用済み" : "\(slot.title)の薬を服用した",
                         action: { onTap(slot) }
@@ -300,19 +302,47 @@ private struct MedicationCard: View {
             }
         }
         .cardStyle()
+        .cardBackground(cornerRadius: 18, fill: Color.white.opacity(0.3))
     }
 }
 
 // MARK: - 食事記録
 
-private struct MealCard: View {
+struct MealCard: View {
     let recorded: Set<MealType>
     let onTap: (MealType) -> Void
     let onHistory: () -> Void
     
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            CardHeader(title: "食事", historyLabel: "食事の履歴を見る", onHistory: onHistory)
+            HStack(alignment: .center, spacing: 10) {
+                Image(systemName: "fork.knife")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(Color.green)
+                    .frame(width: 44, height: 44, alignment: .center)
+                
+                Text("食事を記録")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(Color.white.opacity(0.9))
+                
+                Spacer()
+                
+                Button(action: onHistory) {
+                    HStack(spacing: 2) {
+                        Text("履歴")
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 9, weight: .bold))
+                    }
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.8))
+                    .padding(.leading, 12)
+                    .padding(.trailing, 10)
+                    .padding(.vertical, 6)
+                    .background(Capsule().fill(Color.white.opacity(0.1)))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("食事の履歴を見る")
+            }
             
             HStack(spacing: 0) {
                 ForEach(MealType.allCases) { meal in
@@ -322,7 +352,7 @@ private struct MealCard: View {
                         symbol: meal.symbol,
                         isDone: isDone,
                         lightColor: meal.lightColor,
-                        strongColor: meal.strongColor,
+                        strongColor: meal.strongColor.opacity(0.35),
                         borderColor: meal.borderColor,
                         titleColor: meal.strongColor,
                         accessibilityText: isDone ? "\(meal.title) 記録済み" : "\(meal.title)を追加",
@@ -332,6 +362,7 @@ private struct MealCard: View {
             }
         }
         .cardStyle()
+        .cardBackground(cornerRadius: 18, fill: Color.white.opacity(0.3))
     }
 }
 
@@ -427,13 +458,5 @@ private struct InfoTile<Value: View>: View {
         .frame(maxWidth: .infinity)
         .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .accessibilityElement(children: .combine)
-    }
-}
-
-// MARK: - プレビュー
-
-struct HomeView_Previews: PreviewProvider {
-    static var previews: some View {
-        HomeView()
     }
 }

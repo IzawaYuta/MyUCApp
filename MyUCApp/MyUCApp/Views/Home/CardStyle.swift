@@ -58,7 +58,6 @@ struct CardStyle: ViewModifier {
             .padding(.top, verticalPadding)
             .padding(.bottom, 16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }
 

@@ -183,7 +183,7 @@ private struct MedicationPickRow: View {
 
 struct MedicationPickSheet_Previews: PreviewProvider {
     static var previews: some View {
-        HomeView()
+        HomeRecordView()
             .sheet(isPresented: .constant(true)) {
                 MedicationPickSheet()
             }

@@ -68,29 +68,13 @@ enum MealType: CaseIterable, Identifiable {
     var strongColor: Color {
         switch self {
         case .breakfast:
-            return Color(
-                red: 224 / 255,
-                green: 146 / 255,
-                blue: 0 / 255
-            )
+            return Color(hex: 0xe77A00)
         case .lunch:
-            return Color(
-                red: 47 / 255,
-                green: 169 / 255,
-                blue: 188 / 255
-            )
+            return Color(hex: 0x00B8B8)
         case .dinner:
-            return Color(
-                red: 108 / 255,
-                green: 92 / 255,
-                blue: 231 / 255
-            )
+            return Color(hex: 0x4F27BF)
         case .snack:
-            return Color(
-                red: 193 / 255,
-                green: 6 / 255,
-                blue: 6 / 255
-            )
+            return Color(hex: 0x800000)
         }
     }
     
@@ -98,29 +82,13 @@ enum MealType: CaseIterable, Identifiable {
     var borderColor: Color {
         switch self {
         case .breakfast:
-            return Color(
-                red: 224 / 255,
-                green: 146 / 255,
-                blue: 0 / 255
-            )
+            return Color(hex: 0xe77A00)
         case .lunch:
-            return Color(
-                red: 47 / 255,
-                green: 169 / 255,
-                blue: 188 / 255
-            )
+            return Color(hex: 0x00B8B8)
         case .dinner:
-            return Color(
-                red: 108 / 255,
-                green: 92 / 255,
-                blue: 231 / 255
-            )
+            return Color(hex: 0x4F27BF)
         case .snack:
-            return Color(
-                red: 193 / 255,
-                green: 6 / 255,
-                blue: 6 / 255
-            )
+            return Color(hex: 0x800000)
         }
     }
 }
@@ -164,33 +132,17 @@ enum MedicationSlot: CaseIterable, Identifiable {
         }
     }
     
-    /// 記録済みの背景色・文字色
+    /// 未記録の背景色・文字色
     var strongColor: Color {
         switch self {
         case .morning:
-            return Color(
-                red: 224 / 255,
-                green: 146 / 255,
-                blue: 0 / 255
-            )
+            return Color(hex: 0xe77A00)
         case .noon:
-            return Color(
-                red: 47 / 255,
-                green: 169 / 255,
-                blue: 188 / 255
-            )
+            return Color(hex: 0x00B8B8)
         case .evening:
-            return Color(
-                red: 108 / 255,
-                green: 92 / 255,
-                blue: 231 / 255
-            )
+            return Color(hex: 0x4F27BF)
         case .other:
-            return Color(
-                red: 193 / 255,
-                green: 6 / 255,
-                blue: 6 / 255
-            )
+            return Color(hex: 0x800000)
         }
     }
     
@@ -198,29 +150,13 @@ enum MedicationSlot: CaseIterable, Identifiable {
     var borderColor: Color {
         switch self {
         case .morning:
-            return Color(
-                red: 224 / 255,
-                green: 146 / 255,
-                blue: 0 / 255
-            )
+            return Color(hex: 0xe77A00)
         case .noon:
-            return Color(
-                red: 47 / 255,
-                green: 169 / 255,
-                blue: 188 / 255
-            )
+            return Color(hex: 0x00B8B8)
         case .evening:
-            return Color(
-                red: 108 / 255,
-                green: 92 / 255,
-                blue: 231 / 255
-            )
+            return Color(hex: 0x4F27BF)
         case .other:
-            return Color(
-                red: 193 / 255,
-                green: 6 / 255,
-                blue: 6 / 255
-            )
+            return Color(hex: 0x800000)
         }
     }
 }

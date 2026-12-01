@@ -1,9 +1,3 @@
-//
-//  MyUCAppApp.swift
-//  MyUCApp
-//
-//  Created by Engineer MacBook Air on 2026/10/20.
-//
 
 import SwiftUI
 import SwiftData
@@ -25,7 +19,7 @@ struct MyUCAppApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            MainTabView()
         }
         .modelContainer(sharedModelContainer)
     }

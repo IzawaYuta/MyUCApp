@@ -60,21 +60,21 @@ struct StoolIconShape: Shape {
     }
 }
 
-struct StoolIcon: View {
-    let type: StoolType
-    var size: CGFloat = 24
-    var color: Color? = nil
-    
-    var body: some View {
-        let tint = color ?? type.foregroundColor
-        ZStack {
-            if type.isFilledIcon {
-                StoolIconShape(type: type).fill(tint)
-            }
-            StoolIconShape(type: type)
-                .stroke(tint, style: StrokeStyle(lineWidth: 2 * size / 24, lineCap: .round, lineJoin: .round))
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
-    }
-}
+//struct StoolIcon: View {
+//    let type: StoolType
+//    var size: CGFloat = 24
+//    var color: Color? = nil
+//    
+//    var body: some View {
+//        let tint = color ?? type.foregroundColor
+//        ZStack {
+//            if type.isFilledIcon {
+//                StoolIconShape(type: type).fill(tint)
+//            }
+//            StoolIconShape(type: type)
+//                .stroke(tint, style: StrokeStyle(lineWidth: 2 * size / 24, lineCap: .round, lineJoin: .round))
+//        }
+//        .frame(width: size, height: size)
+//        .accessibilityHidden(true)
+//    }
+//}

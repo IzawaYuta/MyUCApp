@@ -1,52 +1,6 @@
 
 import SwiftUI
 
-// MARK: - 便の種類
-
-enum StoolType: CaseIterable, Identifiable, Hashable {
-    case normal, hard, soft, constipation, diarrhea, blood
-    
-    var id: Self { self }
-    
-    var title: String {
-        switch self {
-        case .normal:       return "普通"
-        case .hard:         return "硬便"
-        case .soft:         return "軟便"
-        case .constipation: return "便秘"
-        case .diarrhea:     return "下痢"
-        case .blood:        return "血便"
-        }
-    }
-    
-    /// 丸い背景の色
-    var tintColor: Color {
-        switch self {
-        case .normal:       return Color(hex: 0xE3F0EC)
-        case .hard:         return Color(hex: 0xF3E9DA)
-        case .soft:         return Color(hex: 0xFFF1D6)
-        case .constipation: return Color(hex: 0xE6E8EE)
-        case .diarrhea:     return Color(hex: 0xDFF0FB)
-        case .blood:        return Color(hex: 0xFBE4E6)
-        }
-    }
-    
-    /// 絵と文字の色
-    var foregroundColor: Color {
-        switch self {
-        case .normal:       return Color(hex: 0x1F6B60)
-        case .hard:         return Color(hex: 0x7A5320)
-        case .soft:         return Color(hex: 0x9A5B00)
-        case .constipation: return Color(hex: 0x3F4A5C)
-        case .diarrhea:     return Color(hex: 0x0B6A9C)
-        case .blood:        return Color(hex: 0xA8344A)
-        }
-    }
-    
-    /// 血便だけ、絵を塗りつぶす
-    var isFilledIcon: Bool { self == .blood }
-}
-
 // MARK: - 排便の記録（1回分）
 
 struct StoolRecord: Identifiable {
@@ -71,8 +25,15 @@ extension StoolRecord {
             calendar.date(from: DateComponents(year: 2026, month: 10, day: 12, hour: hour, minute: minute))!
         }
         return [
-            StoolRecord(recordedAt: at(6, 45),  types: [.soft]),
-            StoolRecord(recordedAt: at(8, 20),  types: [.normal]),
+            StoolRecord(recordedAt: at(6, 45),  types: [.soft, .blood]),
+            StoolRecord(recordedAt: at(8, 20),  types: [.normal, .constipation, .diarrhea, .blood, .hard]),
+            StoolRecord(recordedAt: at(8, 20),  types: [.normal, .constipation, .diarrhea, .blood, .hard]),
+            StoolRecord(recordedAt: at(8, 21),  types: [.normal, .constipation, .diarrhea, .blood, .hard]),
+            StoolRecord(recordedAt: at(8, 22),  types: [.normal, .constipation, .diarrhea, .blood, .hard]),
+            StoolRecord(recordedAt: at(8, 23),  types: [.normal, .constipation, .diarrhea, .blood, .hard]),
+            StoolRecord(recordedAt: at(11, 40), types: [.diarrhea, .blood]),
+            StoolRecord(recordedAt: at(11, 40), types: [.diarrhea, .blood]),
+            StoolRecord(recordedAt: at(11, 40), types: [.diarrhea, .blood]),
             StoolRecord(recordedAt: at(11, 40), types: [.diarrhea, .blood]),
             StoolRecord(recordedAt: at(15, 10), types: [.soft]),
             StoolRecord(recordedAt: at(19, 30), types: [.diarrhea]),

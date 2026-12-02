@@ -134,17 +134,18 @@ private struct StoolOptionButton: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 6) {
-                StoolIcon(type: type, size: 24)
-                    .frame(width: 40, height: 40)
-                    .background(type.tintColor, in: Circle())
-                Text(type.title)
+                type.stoolTypeImage
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 44, height: 44)
+                Text(type.stoolTypeName)
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(Theme.primaryText)
             }
             .frame(maxWidth: .infinity)
             .frame(height: 96)
             .background(
-                isSelected ? Color.white : Theme.chipGray,
+                Theme.chipGray,
                 in: RoundedRectangle(cornerRadius: 16, style: .continuous)
             )
             .overlay(
@@ -163,7 +164,7 @@ private struct StoolOptionButton: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(type.title)
+        .accessibilityLabel(type.stoolTypeName)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

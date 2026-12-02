@@ -81,6 +81,9 @@ struct HomeRecordView: View {
             .fullScreenCover(isPresented: $isConditionSheetPresented) {
                 ConditionView()
             }
+            .sheet(isPresented: $showStoolHistoryView) {
+                StoolHistoryView3()
+            }
             .sheet(isPresented: $showStoolTypeSheetView) {
                 StoolTypeSheetView(showStoolTypeToast: $showStoolTypeToast)
             }

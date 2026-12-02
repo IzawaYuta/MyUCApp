@@ -14,6 +14,9 @@ struct MedicationPickActions {
 /// 使用中のお薬だけを並べ、複数選んで「確定」します。
 /// Theme.swift を使っています。
 struct MedicationPickSheet: View {
+    
+    @Environment(\.dismiss) private var dismiss
+    
     let medications: [Medication]
     @State private var selection: Set<UUID>
     var actions: MedicationPickActions
@@ -72,7 +75,9 @@ struct MedicationPickSheet: View {
                     .foregroundStyle(Theme.secondaryText)
             }
             Spacer()
-            Button(action: actions.close) {
+            Button(action: {
+                dismiss()
+            }) {
                 Image(systemName: "xmark")
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(Theme.secondaryText)
@@ -90,6 +95,7 @@ struct MedicationPickSheet: View {
         let count = selection.count
         return Button {
             actions.confirm(selection)
+            dismiss()
         } label: {
             Text(count > 0 ? "確定（\(count)）" : "確定")
                 .font(.system(size: 16, weight: .bold))
@@ -133,8 +139,9 @@ private struct MedicationPickRow: View {
                     .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    HStack(alignment: .center, spacing: 8) {
                         Text(medication.name)
+                            .lineLimit(1)
                             .font(.system(size: 17, weight: .bold))
                             .foregroundStyle(Theme.primaryText)
                         Text(medication.dose.text)

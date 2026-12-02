@@ -14,6 +14,8 @@ struct HomeRecordView: View {
     @State private var showStoolHistoryView: Bool = false///排便履歴シート
     @State private var showStoolTypeSheetView: Bool = false ///排便種類シート
     @State private var showStoolTypeToast: Bool = false ///排便種類トースト
+    @State private var showMedicationPickSheet: Bool = false ///服用記録シート
+    @State private var showMealEntryView: Bool = false ///食事記録シート
     
     var body: some View {
         NavigationStack {
@@ -58,12 +60,12 @@ struct HomeRecordView: View {
                     
                     MedicationCard(
                         taken: data.takenMedicationSlots,
-                        onTap: actions.tapMedication,
+                        onTap: { _ in showMedicationPickSheet = true},
                         onHistory: actions.openMedicationHistory
                     )
                     MealCard(
                         recorded: data.recordedMeals,
-                        onTap: actions.tapMeal,
+                        onTap: { _ in showMealEntryView = true },
                         onHistory: actions.openMealHistory
                     )
                     
@@ -86,6 +88,12 @@ struct HomeRecordView: View {
             }
             .sheet(isPresented: $showStoolTypeSheetView) {
                 StoolTypeSheetView(showStoolTypeToast: $showStoolTypeToast)
+            }
+            .sheet(isPresented: $showMedicationPickSheet) {
+                MedicationPickSheet()
+            }
+            .fullScreenCover(isPresented: $showMealEntryView) {
+                MealEntryView()
             }
         }
         .toast(

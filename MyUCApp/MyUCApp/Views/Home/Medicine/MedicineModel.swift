@@ -86,7 +86,7 @@ struct MedicationLog: Identifiable {
 extension Medication {
     /// 使用中のお薬（「飲んだお薬を選ぶ」シートに並べる）
     static let activeSamples: [Medication] = [
-        Medication(name: "薬A", dose: Dose(amount: 1, unit: "錠"), timing: .afterMeal),
+        Medication(name: "薬Aああああああああああああ", dose: Dose(amount: 1, unit: "錠"), timing: .afterMeal),
         Medication(name: "薬B", dose: Dose(amount: 1, unit: "包"), timing: .afterWakingUp),
         Medication(name: "薬C", dose: Dose(amount: 1, unit: "錠"), timing: .beforeBed),
         Medication(name: "薬D", dose: Dose(amount: 1, unit: "錠"), timing: .asNeeded)

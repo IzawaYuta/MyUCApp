@@ -4,7 +4,6 @@ import SwiftUI
 // MARK: - ボタンを押したときの処理（今は空。後でデータ操作や画面遷移をつなぐ）
 
 struct HomeActions {
-    var openCondition: () -> Void = {}
     var addBowelQuickly: () -> Void = {}
     var openBowelTypePicker: () -> Void = {}
     var openBowelHistory: () -> Void = {}

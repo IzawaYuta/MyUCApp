@@ -14,6 +14,8 @@ struct ConditionActions {
 /// Theme.swift と HomeModels.swift（HomeFormatters）を使っています。
 struct ConditionView: View {
     
+    @Environment(\.dismiss) private var dismiss
+    
     @State private var showSleepTimePickerView: Bool = false
     
     var date: Date = HomeDisplayData.sample.today
@@ -37,7 +39,6 @@ struct ConditionView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
-                    header
                     stageRow
                     levelCard
                     painCard
@@ -50,34 +51,28 @@ struct ConditionView: View {
                 .padding(.bottom, 24)
             }
             .background(Theme.background.ignoresSafeArea())
+            .navigationTitle("今日の体調")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("キャンセル", action: actions.cancel)
-                        .foregroundStyle(Theme.secondaryText)
+                    Button(action: {
+                        dismiss()
+                    }) {
+                        Image(systemName: "xmark")
+                            .foregroundStyle(Theme.secondaryText)
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("保存") { actions.save(form) }
-                        .fontWeight(.bold)
-                        .foregroundStyle(Theme.accentDark)
+                    Button(action: {
+                        dismiss()
+                    }) {
+                        Image(systemName: "checkmark")
+                            .bold()
+                            .foregroundStyle(Theme.secondaryText)
+                    }
                 }
             }
         }
-    }
-    
-    // MARK: 見出し
-    
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("今日の体調")
-                .font(.system(size: 26, weight: .bold))
-                .foregroundStyle(Theme.primaryText)
-            Text("\(HomeFormatters.monthDay.string(from: date)) \(HomeFormatters.weekday.string(from: date))")
-                .font(.system(size: 14))
-                .foregroundStyle(Theme.secondaryText)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 4)
     }
     
     // MARK: 病期（プルダウン）
@@ -89,8 +84,16 @@ struct ConditionView: View {
                 .foregroundStyle(Theme.primaryText)
             Spacer()
             Menu {
-                ForEach(DiseaseStage.allCases) { stage in
-                    Button(stage.title) { form.stage = stage }
+                ForEach(DiseaseStage.allCases, id: \.self) { stage in
+                    Button(action: {
+                        form.stage = stage
+                    }) {
+                        Label {
+                            Text(stage.title)
+                        } icon: {
+                            Image(uiImage: dotImage(color: stage.textColor))
+                        }
+                    }
                 }
             } label: {
                 PillLabel(
@@ -105,13 +108,19 @@ struct ConditionView: View {
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
     
-    // MARK: 全体の調子（顔の絵）
+    private func dotImage(color: Color, size: CGFloat = 12) -> UIImage {
+        UIImage(systemName: "circle.fill")!
+            .withTintColor(UIColor(color), renderingMode: .alwaysOriginal)
+            .withConfiguration(UIImage.SymbolConfiguration(pointSize: size))
+    }
     
     // MARK: - 全体の調子（5段階）
     
     private var levelCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitle("全体の調子")
+            Text("全体の調子")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(Theme.primaryText)
             
             // 左から「悪い → 普通 → 良い」の順に並べる
             let levels: [ConditionLevel] = [
@@ -188,13 +197,16 @@ struct ConditionView: View {
             }
         }
         .cardStyle(verticalPadding: 18)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
     
     // MARK: 腹痛の強さ
     
     private var painCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("腹痛の強さ")
+            Text("腹痛の強さ")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(Theme.primaryText)
             SegmentedChoice(
                 options: PainLevel.allCases,
                 title: \.title,
@@ -203,6 +215,7 @@ struct ConditionView: View {
             )
         }
         .cardStyle(verticalPadding: 14)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
     
     // MARK: 睡眠
@@ -229,6 +242,7 @@ struct ConditionView: View {
                 .accessibilityLabel("睡眠時間を選ぶ")
                 .sheet(isPresented:$showSleepTimePickerView) {
                     SleepTimePickerSheetView(onComplete: {_ in })
+                        .presentationBackground(Color.white)
                 }
             }
             .frame(minHeight: 44)
@@ -242,6 +256,7 @@ struct ConditionView: View {
             )
         }
         .cardStyle(verticalPadding: 14)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
     
     // MARK: 体重・体温・発熱
@@ -283,8 +298,16 @@ struct ConditionView: View {
             }
             Spacer()
             Menu {
-                ForEach(PeriodStatus.allCases) { status in
-                    Button(status.title) { form.period = status }
+                ForEach(PeriodStatus.allCases, id: \.self) { status in
+                    Button(action: {
+                        form.period = status
+                    }) {
+                        Label {
+                            Text(status.title)
+                        } icon: {
+                            Image(uiImage: dotImage(color: status.textColor))
+                        }
+                    }
                 }
             } label: {
                 PillLabel(
@@ -304,7 +327,9 @@ struct ConditionView: View {
     private var noteCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                SectionTitle("体調・症状")
+                Text("記入欄")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(Theme.primaryText)
                 Text("その日の様子や気になることを、自由に書けます")
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.secondaryText)
@@ -332,6 +357,7 @@ struct ConditionView: View {
             )
         }
         .cardStyle(verticalPadding: 14)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }
 
@@ -366,7 +392,7 @@ private struct PillLabel: View {
         return isWarning ? StatusColor.warning : StatusColor.normal
     }
     
-    private var dotColor: Color {
+    var dotColor: Color {
         isWarning ? StatusColor.warning : StatusColor.normalDot
     }
     
@@ -391,9 +417,7 @@ private struct PillLabel: View {
     var body: some View {
         HStack(spacing: 8) {
             if let text {
-                Circle()
-                    .fill(dotColor)
-                    .frame(width: 8, height: 8)
+                ColorDot(color: dotColor)
                 Text(text)
             } else {
                 Text(placeholder)
@@ -417,6 +441,18 @@ private struct PillLabel: View {
                     )
                 )
         }
+    }
+}
+
+/// ドット
+struct ColorDot: View {
+    let color: Color
+    var size: CGFloat = 8
+    
+    var body: some View {
+        Circle()
+            .fill(color)
+            .frame(width: size, height: size)
     }
 }
 

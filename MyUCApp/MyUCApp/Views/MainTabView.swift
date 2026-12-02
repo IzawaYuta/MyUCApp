@@ -12,11 +12,6 @@ struct MainTabView: View {
                     Image(systemName: "apple.logo")
                 }
                 .tag(0)
-            HomePPlan()
-                .tabItem {
-                    Image(systemName: "apple.logo")
-                }
-                .tag(1)
         }
     }
 }

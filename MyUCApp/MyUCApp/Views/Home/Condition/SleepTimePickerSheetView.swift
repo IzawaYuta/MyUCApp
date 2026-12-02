@@ -21,7 +21,7 @@ struct SleepTimePickerSheetView: View {
     
     var body: some View {
         NavigationStack {
-            VStack(spacing: 24) {
+            VStack(spacing: 18) {
                 DatePicker(
                     "時間",
                     selection: $selectedTime,
@@ -37,13 +37,14 @@ struct SleepTimePickerSheetView: View {
             .padding(.horizontal, 20)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("キャンセル") {
+                    Button("クリア") {
+//                        selectedTime = nil
                         dismiss()
                     }
                 }
                 
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("完了") {
+                    Button("保存") {
                         onComplete(selectedTime)
                         dismiss()
                     }
@@ -51,8 +52,7 @@ struct SleepTimePickerSheetView: View {
                 }
             }
         }
-        .presentationDetents([.height(340)])
-        .presentationDragIndicator(.visible)
+        .presentationDetents([.height(300)])
     }
 }
 

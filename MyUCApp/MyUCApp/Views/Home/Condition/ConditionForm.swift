@@ -19,18 +19,9 @@ enum DiseaseStage: CaseIterable, Identifiable {
     var textColor: Color {
         switch self {
         case .remission:
-            return Color(
-                red: 7 / 255,
-                green: 7 / 255,
-                blue: 187 / 255
-            )
+            return StatusColor.normal
         case .active:
-            return Color(
-                red: 187 / 255,
-                green: 7 / 255,
-                blue: 7 / 255
-            )
-            
+            return StatusColor.warning
         }
     }
 }
@@ -100,6 +91,15 @@ enum PeriodStatus: CaseIterable, Identifiable {
         case .no:  return "なし"
         }
     }
+    
+    var textColor: Color {
+        switch self {
+        case .yes:
+            return StatusColor.warning
+        case .no:
+            return StatusColor.normal
+        }
+    }
 }
 
 // MARK: - 今日の体調の入力内容
@@ -122,7 +122,7 @@ struct ConditionForm {
 extension ConditionForm {
     /// 入力前
     static let empty = ConditionForm(
-        stage: nil,
+        stage: .remission,
         level: nil,
         pain: nil,
         sleepMinutes: nil,
@@ -130,7 +130,7 @@ extension ConditionForm {
         weightText: "",
         temperatureText: "",
         hasFever: false,
-        period: nil,
+        period: .no,
         note: ""
     )
     

@@ -7,11 +7,11 @@ struct HomeRecordView: View {
     let locale = Locale(identifier: "ja_JP")
     
     var actions: HomeActions = HomeActions()
-    var openCondition: () -> Void = {}
     
     var data: HomeDisplayData = .sample
     @State private var isStoolTypeSheetPresented: Bool = false
     @State private var showStoolHistoryView: Bool = false
+    @State private var isConditionSheetPresented: Bool = false
     
     var body: some View {
         NavigationStack {
@@ -41,7 +41,9 @@ struct HomeRecordView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     
-                    ConditionButton(action: actions.openCondition)
+                    ConditionButton(action: {
+                        isConditionSheetPresented = true
+                    })
                     
                     BowelCard(
                         count: data.bowelCount,
@@ -73,6 +75,9 @@ struct HomeRecordView: View {
                 }) {
                     Image(systemName: "ellipsis")
                 }
+            }
+            .fullScreenCover(isPresented: $isConditionSheetPresented) {
+                ConditionView()
             }
         }
     }

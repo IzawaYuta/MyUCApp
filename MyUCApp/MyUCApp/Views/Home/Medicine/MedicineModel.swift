@@ -104,7 +104,7 @@ extension MedicationLog {
         
         return [
             MedicationLog(takenAt: at(6, 50), timing: .afterWakingUp,
-                          items: [MedicationLogItem(name: "薬E", dose: dose(1, "錠"))]),
+                          items: [MedicationLogItem(name: "薬Eええええええええええええええええええ", dose: dose(1, "錠"))]),
             MedicationLog(takenAt: at(8, 10), timing: .afterMeal,
                           items: [MedicationLogItem(name: "薬A", dose: dose(2, "錠")),
                                   MedicationLogItem(name: "薬B", dose: dose(1, "包"))]),

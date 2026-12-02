@@ -15,21 +15,23 @@ struct MedicationHistoryView: View {
     }
     
     var body: some View {
-        ScrollView {
-            VStack(spacing: 10) {
-                SummaryCard(count: logs.count, date: today)
-                    .padding(.bottom, 4)
-                
-                ForEach(newestFirst) { log in
-                    MedicationLogCard(log: log)
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 10) {
+                    SummaryCard(count: logs.count, date: today)
+                        .padding(.bottom, 4)
+                    
+                    ForEach(newestFirst) { log in
+                        MedicationLogCard(log: log)
+                    }
                 }
+                .padding(.horizontal, 18)
+                .padding(.bottom, 24)
             }
-            .padding(.horizontal, 18)
-            .padding(.bottom, 24)
+            .background(Color.gray.opacity(0.3))
+            .navigationTitle("服用の履歴")
+            .navigationBarTitleDisplayMode(.inline)
         }
-        .background(Theme.background.ignoresSafeArea())
-        .navigationTitle("服用の履歴")
-        .navigationBarTitleDisplayMode(.large)
     }
 }
 
@@ -40,10 +42,10 @@ private struct SummaryCard: View {
     let date: Date
     
     var body: some View {
-        HStack {
+        HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("今日の服用")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.system(size: 18, weight: .bold))
                 Text("\(HomeFormatters.monthDay.string(from: date)) \(HomeFormatters.weekday.string(from: date))")
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.secondaryText)
@@ -51,7 +53,7 @@ private struct SummaryCard: View {
             Spacer()
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text("\(count)")
-                    .font(.system(size: 44, weight: .bold))
+                    .font(Font(UIFont.monospacedDigitSystemFont(ofSize: 44, weight: .bold)))
                 Text("回")
                     .font(.system(size: 18, weight: .bold))
             }
@@ -73,7 +75,7 @@ private struct MedicationLogCard: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
                 Text(HomeFormatters.time.string(from: log.takenAt))
-                    .font(.system(size: 22, weight: .bold))
+                    .font(Font(UIFont.monospacedDigitSystemFont(ofSize: 22, weight: .bold)))
                     .foregroundStyle(Theme.primaryText)
                 Text(log.timing.title)
                     .font(.system(size: 13, weight: .bold))
@@ -112,11 +114,12 @@ private struct MedicationLogRow: View {
                 .frame(width: 36, height: 36)
                 .background(Theme.accentSoft, in: Circle())
             Text(item.name)
+                .lineLimit(1)
                 .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(Theme.primaryText)
             Spacer()
             Text(item.dose.text)
-                .font(.system(size: 16, weight: .bold))
+                .font(Font(UIFont.monospacedDigitSystemFont(ofSize: 16, weight: .bold)))
                 .foregroundStyle(Theme.accentDark)
         }
         .frame(minHeight: 48)

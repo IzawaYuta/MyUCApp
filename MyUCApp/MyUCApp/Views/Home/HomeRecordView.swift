@@ -9,9 +9,11 @@ struct HomeRecordView: View {
     var actions: HomeActions = HomeActions()
     
     var data: HomeDisplayData = .sample
-    @State private var isStoolTypeSheetPresented: Bool = false
-    @State private var showStoolHistoryView: Bool = false
-    @State private var isConditionSheetPresented: Bool = false
+    @State private var showToast: Bool = false///トースト
+    @State private var isConditionSheetPresented: Bool = false///今日の体調シート
+    @State private var showStoolHistoryView: Bool = false///排便履歴シート
+    @State private var showStoolTypeSheetView: Bool = false ///排便種類シート
+    @State private var showStoolTypeToast: Bool = false ///排便種類トースト
     
     var body: some View {
         NavigationStack {
@@ -47,9 +49,9 @@ struct HomeRecordView: View {
                     
                     BowelCard(
                         count: data.bowelCount,
-                        onQuickAdd: actions.addBowelQuickly,
+                        onQuickAdd: { showToast = true },
                         onPickType: {
-                            isStoolTypeSheetPresented = true
+                            showStoolTypeSheetView = true
                         },
                         onHistory: { showStoolHistoryView = true }
                     )
@@ -79,7 +81,22 @@ struct HomeRecordView: View {
             .fullScreenCover(isPresented: $isConditionSheetPresented) {
                 ConditionView()
             }
+            .sheet(isPresented: $showStoolTypeSheetView) {
+                StoolTypeSheetView(showStoolTypeToast: $showStoolTypeToast)
+            }
         }
+        .toast(
+            isPresented: $showToast,
+            systemImage: "checkmark.circle.fill",
+            message: "普通を記録しました",
+            color: .green
+        )
+        .toast(
+            isPresented: $showStoolTypeToast,
+            systemImage: "checkmark.circle.fill",
+            message: "排便の種類を記録しました",
+            color: .green
+        )
     }
 }
 

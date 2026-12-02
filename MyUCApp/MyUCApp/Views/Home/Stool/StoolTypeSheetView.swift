@@ -12,12 +12,21 @@ struct StoolSheetActions {
 
 /// ホーム画面の「種類を選ぶ」から、`.sheet` で開く想定です。
 /// Theme.swift を使っています。
-struct StoolTypeSheet: View {
+struct StoolTypeSheetView: View {
+    
+    @Environment(\.dismiss) private var dismiss
+    
     @State private var selection: Set<StoolType>
+    @Binding var showStoolTypeToast: Bool
     var actions: StoolSheetActions
     
-    init(selection: Set<StoolType> = [.soft, .blood], actions: StoolSheetActions = StoolSheetActions()) {
+    init(
+        selection: Set<StoolType> = [],
+        showStoolTypeToast: Binding<Bool>,
+        actions: StoolSheetActions = StoolSheetActions()
+    ) {
         _selection = State(initialValue: selection)
+        _showStoolTypeToast = showStoolTypeToast
         self.actions = actions
     }
     
@@ -61,7 +70,9 @@ struct StoolTypeSheet: View {
                     .foregroundStyle(Theme.secondaryText)
             }
             Spacer()
-            Button(action: actions.close) {
+            Button(action: {
+                dismiss()
+            }) {
                 Image(systemName: "xmark")
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(Theme.secondaryText)
@@ -80,6 +91,8 @@ struct StoolTypeSheet: View {
         
         return Button {
             actions.record(selection)
+            showStoolTypeToast = true
+            dismiss()
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: "plus")
@@ -161,7 +174,7 @@ struct StoolTypeSheet_Previews: PreviewProvider {
     static var previews: some View {
         HomeRecordView()
             .sheet(isPresented: .constant(true)) {
-                StoolTypeSheet()
+                StoolTypeSheetView(showStoolTypeToast: .constant(false))
             }
     }
 }

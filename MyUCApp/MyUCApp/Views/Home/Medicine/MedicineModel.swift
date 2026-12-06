@@ -4,7 +4,7 @@ import Foundation
 // MARK: - 服用のタイミング
 
 enum MedicationTiming: CaseIterable, Identifiable {
-    case afterWakingUp, beforeMeal, rightBeforeMeal, rightAfterMeal, afterMeal, beforeBed, asNeeded
+    case afterWakingUp, beforeMeal, rightBeforeMeal, rightAfterMeal, afterMeal, beforeBed, asNeeded, other
     
     var id: Self { self }
     
@@ -17,6 +17,7 @@ enum MedicationTiming: CaseIterable, Identifiable {
         case .afterMeal:       return "食後"
         case .beforeBed:       return "就寝前"
         case .asNeeded:        return "頓服"
+        case .other:           return "その他"
         }
     }
 }

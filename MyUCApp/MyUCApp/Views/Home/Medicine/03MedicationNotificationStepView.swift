@@ -29,7 +29,7 @@ struct MedicationNotificationStepView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     
                     MedicationStepSectionTitle(
-                        title: "通知一覧",
+                        title: "1/1 通知一覧",
                         required: false
                     )
                     

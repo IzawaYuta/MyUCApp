@@ -10,8 +10,8 @@ struct MedicationMemoStepView: View {
     var body: some View {
 
         MedicationStepContainer(
-            title: "メモ",
-            subtitle: "お薬についての補足情報を記録できます"
+            title: "1/1 メモ",
+            subtitle: "お薬についての補足情報を登録できます"
         ) {
 
             VStack(alignment: .leading, spacing: 12) {

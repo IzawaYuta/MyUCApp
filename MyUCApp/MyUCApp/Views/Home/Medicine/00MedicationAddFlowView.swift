@@ -68,7 +68,7 @@ struct MedicationAddFlowView: View {
                     HStack {
                         
                         Text("STEP \(currentStep + 1) / 5")
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.system(size: 18, weight: .semibold))
                             .foregroundStyle(Theme.accentDark)
                         
                         Spacer()

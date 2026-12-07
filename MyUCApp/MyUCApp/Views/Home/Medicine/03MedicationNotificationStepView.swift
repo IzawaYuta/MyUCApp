@@ -78,7 +78,7 @@ struct MedicationNotificationStepView: View {
             
             if draft.notifications.isEmpty {
                 
-                Text("通知が登録されていません")
+                Text("通知は登録されていません")
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.secondaryText)
                     .frame(maxWidth: .infinity)

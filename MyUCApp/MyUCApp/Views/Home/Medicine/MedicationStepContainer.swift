@@ -203,3 +203,144 @@ struct MedicationFlowButton: View {
     }
     .padding()
 }
+
+// MARK: - 前後の空白・等幅フォントTextField再利用
+
+struct MedicationInputRules: OptionSet {
+    
+    let rawValue: Int
+    
+    /// 入力の確定時に、前後の空白と改行を取り除く
+    static let trimmed = MedicationInputRules(rawValue: 1 << 0)
+    
+    /// 数字と小数点だけを入力できる数値文字列にする(等幅フォント・数字キーボード)
+    static let numeric = MedicationInputRules(rawValue: 1 << 1)
+}
+
+// MARK: - 入力ルールの修飾子
+
+private struct MedicationInputModifier: ViewModifier {
+    
+    @Binding var text: String
+    let rules: MedicationInputRules
+    
+    @FocusState private var isFocused: Bool
+    
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        
+        if rules.contains(.numeric) {
+            
+            base(content)
+                .keyboardType(.decimalPad)
+                .fontDesign(.monospaced)
+            
+        } else {
+            base(content)
+        }
+    }
+    
+    private func base(_ content: Content) -> some View {
+        
+        content
+            .focused($isFocused)
+            .onChange(of: isFocused) { _, isFocused in
+                if !isFocused { commit() }
+            }
+            .onSubmit {
+                commit()
+            }
+            .onChange(of: text) { _, newValue in
+                guard rules.contains(.numeric) else { return }
+                
+                let filtered = numericString(from: newValue)
+                if filtered != newValue {
+                    text = filtered
+                }
+            }
+    }
+    
+    // MARK: - 入力の確定
+    
+    private func commit() {
+        
+        guard rules.contains(.trimmed) else { return }
+        
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed != text {
+            text = trimmed
+        }
+    }
+    
+    // MARK: - 数値文字列
+    
+    /// 0〜9 と、最初の1つの小数点だけを残す
+    private func numericString(from string: String) -> String {
+        
+        var hasDecimalPoint = false
+        
+        return String(string.filter { character in
+            
+            if ("0"..."9").contains(character) {
+                return true
+            }
+            
+            if character == ".", !hasDecimalPoint {
+                hasDecimalPoint = true
+                return true
+            }
+            
+            return false
+        })
+    }
+}
+
+// MARK: - TextField に付ける
+
+extension View {
+    
+    /// 文字列の `TextField` に入力ルールを付ける
+    ///
+    /// - `.trimmed`: 入力の確定時(Return・入力欄から離れたとき)に前後の空白を削除する
+    /// - `.numeric`: 数字と小数点だけの数値文字列にし、等幅フォントと数字キーボードにする
+    /// - 両方を指定することもできる
+    func inputRules(
+        _ rules: MedicationInputRules,
+        text: Binding<String>
+    ) -> some View {
+        modifier(MedicationInputModifier(text: text, rules: rules))
+    }
+}
+
+// MARK: - Preview
+
+#Preview("入力ルール") {
+    MedicationInputRulesPreview()
+}
+
+private struct MedicationInputRulesPreview: View {
+    
+    @State private var name = ""
+    @State private var amount = ""
+    
+    var body: some View {
+        
+        VStack(alignment: .leading, spacing: 16) {
+            
+            TextField("前後の空白を削除", text: $name)
+                .inputRules([.trimmed], text: $name)
+                .padding(16)
+                .chipBackground()
+            
+            TextField("数値文字列", text: $amount)
+                .inputRules([.numeric], text: $amount)
+                .font(.system(size: 18, weight: .semibold))
+                .padding(16)
+                .chipBackground()
+            
+            Text("name: [\(name)]")
+            Text("amount: [\(amount)]")
+        }
+        .padding()
+    }
+}

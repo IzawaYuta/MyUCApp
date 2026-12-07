@@ -16,94 +16,83 @@ struct MedicationStockStepView: View {
             
             VStack(alignment: .leading, spacing: 24) {
                 
-                // MARK: 現在の在庫
+                Toggle(
+                    "在庫管理を使用する",
+                    isOn: $draft.isStockManagementEnabled
+                )
+                .tint(Theme.accent)
                 
-                VStack(alignment: .leading, spacing: 12) {
+                if draft.isStockManagementEnabled {
                     
-                    MedicationStepSectionTitle(
-                        title: "1/2 現在の在庫",
-                        required: false
-                    )
+                    stockAmountSection
                     
-                    HStack(spacing: 12) {
-                        
-                        TextField(
-                            "0",
-                            value: $draft.stockAmount,
-                            format: .number
-                        )
-                        .keyboardType(.decimalPad)
-                        .font(.system(size: 18, weight: .semibold))
-                        .multilineTextAlignment(.trailing)
-                        .foregroundStyle(Theme.primaryText)
-                        .padding(.horizontal, 16)
-                        .frame(height: 56)
-                        .background(
-                            Theme.chipGray,
-                            in: RoundedRectangle(cornerRadius: 14)
-                        )
-                        
-                        MedicationUnitPicker(
-                            selectedUnit: $draft.stockUnit,
-                            units: $draft.units
-                        )
-                        .frame(height: 56)
-                    }
+                    Divider()
+                        .overlay(Theme.line)
+                    
+                    stockNotificationSection
                 }
+            }
+        }
+    }
+    
+    // MARK: - 現在の在庫
+    
+    private var stockAmountSection: some View {
+        
+        VStack(alignment: .leading, spacing: 12) {
+            
+            MedicationStepSectionTitle(title: "1/2 現在の在庫", required: false)
+            
+            MedicationAmountField(
+                placeholder: "0",
+                amount: $draft.stockAmount,
+                unit: $draft.stockUnit,
+                units: $draft.units
+            )
+        }
+    }
+    
+    // MARK: - 在庫通知
+    
+    private var stockNotificationSection: some View {
+        
+        VStack(alignment: .leading, spacing: 16) {
+            
+            VStack(alignment: .leading, spacing: 5) {
                 
-                Divider()
-                    .overlay(Theme.line)
+                Toggle(
+                    "2/2 在庫通知を使用する",
+                    isOn: $draft.isStockNotificationEnabled
+                )
+                .tint(Theme.accent)
                 
-                // MARK: 在庫通知
+                Text("設定した残量以下になると通知でお知らせします。")
+                    .font(.caption2)
+                    .foregroundStyle(Color.gray)
+            }
+            
+            if draft.isStockNotificationEnabled {
+                alertAmountField
+            }
+        }
+    }
+    
+    private var alertAmountField: some View {
+        
+        VStack(alignment: .leading, spacing: 12) {
+            
+            MedicationStepSectionTitle(title: "通知する残量", required: false)
+            
+            HStack(spacing: 12) {
                 
-                VStack(alignment: .leading, spacing: 16) {
-                    
-                    VStack(alignment: .leading, spacing: 5) {
-                        Toggle(
-                            "2/2 在庫通知を使用する",
-                            isOn: $draft.isStockNotificationEnabled
-                        )
-                        .tint(Theme.accent)
-                        
-                        Text("設定した残量以下になると通知でお知らせします。")
-                            .font(.caption2)
-                            .foregroundStyle(Color.gray)
-                    }
-                    
-                    if draft.isStockNotificationEnabled {
-                        
-                        VStack(alignment: .leading, spacing: 12) {
-                            
-                            MedicationStepSectionTitle(
-                                title: "通知する残量",
-                                required: false
-                            )
-                            
-                            HStack(spacing: 12) {
-                                
-                                TextField(
-                                    "10",
-                                    value: $draft.stockAlertAmount,
-                                    format: .number
-                                )
-                                .keyboardType(.decimalPad)
-                                .font(.system(size: 18, weight: .semibold))
-                                .multilineTextAlignment(.trailing)
-                                .foregroundStyle(Theme.primaryText)
-                                .padding(.horizontal, 16)
-                                .frame(height: 56)
-                                .background(
-                                    Theme.chipGray,
-                                    in: RoundedRectangle(cornerRadius: 14)
-                                )
-                                
-                                Text(draft.stockUnit)
-                                    .font(.system(size: 15))
-                                    .foregroundStyle(Theme.secondaryText)
-                            }
-                        }
-                    }
-                }
+                MedicationNumberField(
+                    placeholder: "10",
+                    value: $draft.stockAlertAmount
+                )
+                
+                Text(draft.stockUnit)
+                    .font(.system(size: 15))
+                    .foregroundStyle(Theme.secondaryText)
             }
         }
     }
@@ -118,6 +107,7 @@ struct MedicationStockStepView: View {
 private struct MedicationStockPreview: View {
     
     @State private var draft = MedicationDraft(
+        isStockManagementEnabled: true,
         stockAmount: 30,
         stockUnit: "錠",
         stockAlertAmount: 10,

@@ -15,105 +15,91 @@ struct MedicationDoseStepView: View {
         ) {
             
             VStack(alignment: .leading, spacing: 24) {
+                amountSection
+                timingSection
+            }
+        }
+    }
+    
+    // MARK: - 1回の服用量
+    
+    private var amountSection: some View {
+        
+        VStack(alignment: .leading, spacing: 12) {
+            
+            MedicationStepSectionTitle(title: "1/2 1回の服用量", required: false)
+            
+            MedicationAmountField(
+                placeholder: "1",
+                amount: $draft.amount,
+                unit: $draft.unit,
+                units: $draft.units
+            )
+        }
+    }
+    
+    // MARK: - 服用タイミング
+    
+    private var timingSection: some View {
+        
+        VStack(alignment: .leading, spacing: 12) {
+            
+            MedicationStepSectionTitle(title: "2/2 服用タイミング", required: false)
+            
+            VStack(spacing: 0) {
                 
-                // MARK: 1回の服用量
+                ForEach(MedicationTiming.allCases) { timing in
+                    
+                    timingRow(timing)
+                    
+                    if timing != MedicationTiming.allCases.last {
+                        Divider()
+                            .overlay(Theme.line)
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .chipBackground()
+        }
+    }
+    
+    private func timingRow(_ timing: MedicationTiming) -> some View {
+        
+        let isSelected = draft.timing == timing
+        
+        return Group {
+            
+            Button {
+                draft.timing = timing
+            } label: {
                 
-                VStack(alignment: .leading, spacing: 12) {
+                HStack {
                     
-                    MedicationStepSectionTitle(title: "1/2 1回の服用量", required: false)
-                    
-                    HStack(spacing: 12) {
-                        
-                        TextField(
-                            "1",
-                            value: $draft.amount,
-                            format: .number
-                        )
-                        .keyboardType(.decimalPad)
-                        .font(.system(size: 18, weight: .semibold))
+                    Text(timing.title)
+                        .font(.system(size: 15))
                         .foregroundStyle(Theme.primaryText)
-                        .multilineTextAlignment(.trailing)
-                        .padding(.horizontal, 16)
-                        .frame(height: 56)
-                        .background(
-                            Theme.chipGray,
-                            in: RoundedRectangle(cornerRadius: 14)
-                        )
-                        
-                        MedicationUnitPicker(
-                            selectedUnit: $draft.unit,
-                            units: $draft.units
-                        )
-                        .frame(height: 56)
-                    }
+                    
+                    Spacer()
+                    
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(isSelected ? Theme.accent : Theme.secondaryText)
                 }
+                .padding(.vertical, 15)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            
+            if timing == .other && isSelected {
                 
-                // MARK: 服用タイミング
-                
-                VStack(alignment: .leading, spacing: 12) {
-                    
-                    MedicationStepSectionTitle(title: "2/2 服用タイミング", required: false)
-                    
-                    VStack(spacing: 0) {
-                        
-                        ForEach(
-                            Array(MedicationTiming.allCases.enumerated()),
-                            id: \.element.id
-                        ) { index, timing in
-                            
-                            Button {
-                                draft.timing = timing
-                            } label: {
-                                
-                                HStack {
-                                    
-                                    Text(timing.title)
-                                        .font(.system(size: 15))
-                                        .foregroundStyle(Theme.primaryText)
-                                    
-                                    Spacer()
-                                    
-                                    if draft.timing == timing {
-                                        Image(systemName: "checkmark.circle.fill")
-                                            .foregroundStyle(Theme.accent)
-                                    } else {
-                                        Image(systemName: "circle")
-                                            .foregroundStyle(Theme.secondaryText)
-                                    }
-                                }
-                                .padding(.vertical, 15)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            
-                            if timing == .other && draft.timing == .other {
-                                
-                                TextField(
-                                    "その他",
-                                    text: $draft.customTiming
-                                )
-                                .font(.system(size: 14))
-                                .foregroundStyle(Theme.primaryText)
-                                .padding(14)
-                                .background(
-                                    Theme.card,
-                                    in: RoundedRectangle(cornerRadius: 10)
-                                )
-                                .padding(.bottom, 12)
-                            }
-                            
-                            if index < MedicationTiming.allCases.count - 1 {
-                                Divider()
-                                    .overlay(Theme.line)
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 16)
+                TextField("その他", text: $draft.customTiming)
+                    .font(.system(size: 14))
+                    .foregroundStyle(Theme.primaryText)
+                    .padding(14)
                     .background(
-                        Theme.chipGray,
-                        in: RoundedRectangle(cornerRadius: 14)
+                        Theme.card,
+                        in: RoundedRectangle(cornerRadius: 10)
                     )
-                }
+                    .padding(.bottom, 12)
             }
         }
     }

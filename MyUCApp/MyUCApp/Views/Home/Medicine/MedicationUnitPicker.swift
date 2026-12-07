@@ -4,57 +4,18 @@ import SwiftUI
 // MARK: - 単位選択メニュー
 
 struct MedicationUnitPicker: View {
-
+    
     @Binding var selectedUnit: String
     @Binding var units: [String]
-
+    
     @State private var showUnitSheet = false
-
+    
     var body: some View {
-
+        
         Menu {
-
-            ForEach(units, id: \.self) { unit in
-
-                Button {
-                    selectedUnit = unit
-                } label: {
-
-                    if selectedUnit == unit {
-                        Label(unit, systemImage: "checkmark")
-                    } else {
-                        Text(unit)
-                    }
-                }
-            }
-
-            Divider()
-
-            Button {
-                showUnitSheet = true
-            } label: {
-                Label("単位を編集", systemImage: "pencil")
-            }
-
+            menuItems
         } label: {
-
-            HStack(spacing: 6) {
-
-                Text(selectedUnit)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(Theme.primaryText)
-
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Theme.secondaryText)
-            }
-            .fixedSize()
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .background(
-                Theme.chipGray,
-                in: RoundedRectangle(cornerRadius: 14)
-            )
+            menuLabel
         }
         .sheet(isPresented: $showUnitSheet) {
             MedicationUnitEditView(
@@ -63,103 +24,90 @@ struct MedicationUnitPicker: View {
             )
         }
     }
+    
+    // MARK: - メニュー内容
+    
+    @ViewBuilder
+    private var menuItems: some View {
+        
+        ForEach(units, id: \.self) { unit in
+            
+            Button {
+                selectedUnit = unit
+            } label: {
+                
+                if selectedUnit == unit {
+                    Label(unit, systemImage: "checkmark")
+                } else {
+                    Text(unit)
+                }
+            }
+        }
+        
+        Divider()
+        
+        Button {
+            showUnitSheet = true
+        } label: {
+            Label("単位を編集", systemImage: "pencil")
+        }
+    }
+    
+    // MARK: - メニューのラベル
+    
+    private var menuLabel: some View {
+        
+        HStack(spacing: 6) {
+            
+            Text(selectedUnit)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(Theme.primaryText)
+            
+            Image(systemName: "chevron.down")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Theme.secondaryText)
+        }
+        .fixedSize()
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .chipBackground()
+    }
 }
 
 // MARK: - 単位編集画面
 
 struct MedicationUnitEditView: View {
-
+    
     @Environment(\.dismiss) private var dismiss
-
+    
     @Binding var units: [String]
     @Binding var selectedUnit: String
-
+    
     @State private var newUnit = ""
-
+    
     private var trimmedNewUnit: String {
         newUnit.trimmingCharacters(in: .whitespacesAndNewlines)
     }
-
+    
     private var canAdd: Bool {
-        !trimmedNewUnit.isEmpty &&
-        !units.contains(trimmedNewUnit)
+        !trimmedNewUnit.isEmpty && !units.contains(trimmedNewUnit)
     }
-
+    
     var body: some View {
-
+        
         NavigationStack {
-
+            
             VStack(spacing: 16) {
-
-                // MARK: 単位追加
-
-                HStack(spacing: 10) {
-
-                    TextField("単位を入力", text: $newUnit)
-                        .font(.system(size: 15))
-                        .padding(14)
-                        .background(
-                            Theme.chipGray,
-                            in: RoundedRectangle(cornerRadius: 12)
-                        )
-                        .onSubmit {
-                            addUnit()
-                        }
-
-                    Button {
-                        addUnit()
-                    } label: {
-
-                        Text("追加")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 18)
-                            .padding(.vertical, 14)
-                            .background(
-                                Theme.accent,
-                                in: RoundedRectangle(cornerRadius: 12)
-                            )
-                    }
-                    .disabled(!canAdd)
-                    .opacity(canAdd ? 1 : 0.5)
-                }
-                .padding(.horizontal, 18)
-                .padding(.top, 16)
-
-                // MARK: 単位一覧
-
-                List {
-                    ForEach(units, id: \.self) { unit in
-                        
-                        HStack {
-                            Text(unit)
-                                .font(.system(size: 15))
-                                .foregroundStyle(Theme.primaryText)
-                            
-                            Spacer()
-                        }
-                        .contentShape(Rectangle())
-                        .swipeActions(
-                            edge: .trailing,
-                            allowsFullSwipe: false
-                        ) {
-                            Button(role: .destructive) {
-                                deleteUnit(unit)
-                            } label: {
-                                Label("削除", systemImage: "trash")
-                            }
-                        }
-                    }
-                }
-                .listStyle(.plain)
+                addUnitRow
+                unitList
             }
             .background(Theme.card.ignoresSafeArea())
             .navigationTitle("単位の編集")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-
+                
                 ToolbarItem(placement: .topBarTrailing) {
-
+                    
                     Button("完了") {
                         dismiss()
                     }
@@ -168,26 +116,89 @@ struct MedicationUnitEditView: View {
             }
         }
     }
-
+    
+    // MARK: - 単位追加
+    
+    private var addUnitRow: some View {
+        
+        HStack(spacing: 10) {
+            
+            TextField("単位を入力", text: $newUnit)
+                .font(.system(size: 15))
+                .padding(14)
+                .chipBackground(cornerRadius: 12)
+                .onSubmit {
+                    addUnit()
+                }
+            
+            Button {
+                addUnit()
+            } label: {
+                
+                Text("追加")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 14)
+                    .background(
+                        Theme.accent,
+                        in: RoundedRectangle(cornerRadius: 12)
+                    )
+            }
+            .disabled(!canAdd)
+            .opacity(canAdd ? 1 : 0.5)
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 16)
+    }
+    
+    // MARK: - 単位一覧
+    
+    private var unitList: some View {
+        
+        List {
+            
+            ForEach(units, id: \.self) { unit in
+                
+                Text(unit)
+                    .font(.system(size: 15))
+                    .foregroundStyle(Theme.primaryText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .swipeActions(
+                        edge: .trailing,
+                        allowsFullSwipe: false
+                    ) {
+                        Button(role: .destructive) {
+                            deleteUnit(unit)
+                        } label: {
+                            Label("削除", systemImage: "trash")
+                        }
+                    }
+            }
+        }
+        .listStyle(.plain)
+    }
+    
     // MARK: - 追加
-
+    
     private func addUnit() {
-
+        
         guard canAdd else { return }
-
+        
         units.append(trimmedNewUnit)
         selectedUnit = trimmedNewUnit
         newUnit = ""
     }
-
+    
     // MARK: - 削除
-
+    
     private func deleteUnit(_ unit: String) {
-
+        
         guard units.count > 1 else { return }
-
+        
         units.removeAll { $0 == unit }
-
+        
         if selectedUnit == unit {
             selectedUnit = units.first ?? ""
         }
@@ -201,10 +212,10 @@ struct MedicationUnitEditView: View {
 }
 
 private struct MedicationUnitEditPreview: View {
-
+    
     @State private var units = ["錠", "包", "個", "ml", "mg", "g", "滴"]
     @State private var selectedUnit = "錠"
-
+    
     var body: some View {
         MedicationUnitEditView(
             units: $units,

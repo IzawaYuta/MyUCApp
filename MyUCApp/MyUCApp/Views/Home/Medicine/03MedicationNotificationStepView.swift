@@ -9,11 +9,32 @@ struct MedicationNotificationStepView: View {
     
     @State private var showNotificationSheet = false
     @State private var notificationTitle = ""
-    @State private var notificationTime = Calendar.current.date(
+    @State private var notificationTime = MedicationNotificationStepView.defaultTime
+    @State private var editingNotificationID: UUID?
+    @State private var notificationToDelete: MedicationNotification?
+    
+    private static let defaultTime = Calendar.current.date(
         from: DateComponents(hour: 8, minute: 0)
     ) ?? Date()
-    @State private var editingNotificationID: UUID? = nil
-    @State private var showDeleteAlert: Bool = false
+    
+    // MARK: 状態
+    
+    private var trimmedTitle: String {
+        notificationTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    
+    private var isEditing: Bool {
+        editingNotificationID != nil
+    }
+    
+    private var isShowingDeleteAlert: Binding<Bool> {
+        Binding(
+            get: { notificationToDelete != nil },
+            set: { if !$0 { notificationToDelete = nil } }
+        )
+    }
+    
+    // MARK: Body
     
     var body: some View {
         
@@ -23,209 +44,226 @@ struct MedicationNotificationStepView: View {
         ) {
             
             VStack(alignment: .leading, spacing: 24) {
-                
-                // MARK: 登録済み通知
-                
-                VStack(alignment: .leading, spacing: 12) {
-                    
-                    MedicationStepSectionTitle(
-                        title: "1/1 通知一覧",
-                        required: false
-                    )
-                    
-                    if draft.notifications.isEmpty {
-                        
-                        Text("通知が登録されていません")
-                            .font(.system(size: 13))
-                            .foregroundStyle(Theme.secondaryText)
-                            .frame(maxWidth: .infinity)
-                            .padding(20)
-                            .background(
-                                Theme.chipGray,
-                                in: RoundedRectangle(cornerRadius: 14)
-                            )
-                        
-                    } else {
-                        
-                        ForEach(draft.notifications) { notification in
-                            
-                            HStack(spacing: 12) {
-                                
-                                Button {
-                                    editingNotificationID = notification.id
-                                    notificationTitle = notification.title
-                                    notificationTime = notification.time
-                                    showNotificationSheet = true
-                                } label: {
-                                    
-                                    VStack(alignment: .leading, spacing: 5) {
-                                        
-                                        Text(notification.title)
-                                            .font(.system(size: 15, weight: .medium))
-                                            .foregroundStyle(Theme.primaryText)
-                                        
-                                        Text(notification.time.formatted(
-                                            date: .omitted,
-                                            time: .shortened
-                                        ))
-                                        .font(.system(size: 13))
-                                        .foregroundStyle(Theme.secondaryText)
-                                    }
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.vertical, 16)
-                                    .padding(.leading, 16)
-                                    .background(
-                                        Theme.chipGray,
-                                        in: RoundedRectangle(cornerRadius: 14)
-                                    )
-                                    .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
-                                
-                                Button(role: .destructive) {
-                                    showDeleteAlert.toggle()
-                                } label: {
-                                    Image(systemName: "trash")
-                                        .font(.system(size: 15))
-                                        .foregroundStyle(.red)
-                                        .frame(width: 52, height: 52)
-                                        .background(
-                                            Theme.chipGray,
-                                            in: RoundedRectangle(cornerRadius: 14)
-                                        )
-                                }
-                                .buttonStyle(.plain)
-                                .alert("通知を削除", isPresented: $showDeleteAlert) {
-                                    Button("キャンセル", role: .cancel) {}
-                                    Button("削除", role: .destructive) {
-                                        draft.notifications.removeAll {
-                                            $0.id == notification.id
-                                        }
-                                    }
-                                } message: {
-                                    Text("\(notification.title)の通知を削除しますか？")
-                                }
-                            }
-                        }
-                    }
-                }
-                
-                // MARK: 通知追加ボタン
-                
-                Button {
-                    notificationTitle = ""
-                    notificationTime = Calendar.current.date(
-                        from: DateComponents(hour: 8, minute: 0)
-                    ) ?? Date()
-                    
-                    showNotificationSheet = true
-                    
-                } label: {
-                    
-                    Label("通知を追加", systemImage: "plus")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Theme.accentDark)
-                        .frame(maxWidth: .infinity)
-                        .padding(15)
-                        .background(
-                            Theme.accentSoft,
-                            in: RoundedRectangle(cornerRadius: 14)
-                        )
-                }
-                .buttonStyle(.plain)
+                notificationListSection
+                addButton
             }
         }
         .sheet(isPresented: $showNotificationSheet) {
+            notificationSheet
+        }
+        .alert(
+            "通知を削除",
+            isPresented: isShowingDeleteAlert,
+            presenting: notificationToDelete
+        ) { notification in
             
-            NavigationStack {
-                
-                VStack(alignment: .leading, spacing: 24) {
-                    
-                    // MARK: 通知名
-                    
-                    VStack(alignment: .leading, spacing: 10) {
-                        
-                        Text("通知名")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(Theme.primaryText)
-                        
-                        TextField("例：朝の服薬", text: $notificationTitle)
-                            .font(.system(size: 16))
-                            .foregroundStyle(Theme.primaryText)
-                            .padding(16)
-                            .background(
-                                Theme.chipGray,
-                                in: RoundedRectangle(cornerRadius: 14)
-                            )
-                    }
-                    
-                    // MARK: 通知時刻
-                    
-                    VStack(alignment: .leading, spacing: 10) {
-                        
-                        Text("通知時刻")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(Theme.primaryText)
-                        
-                        DatePicker(
-                            "通知時刻",
-                            selection: $notificationTime,
-                            displayedComponents: .hourAndMinute
-                        )
-                        .datePickerStyle(.wheel)
-                        .labelsHidden()
-                        .frame(maxWidth: .infinity)
-                    }
-                    
-                    Spacer()
-                }
-                .padding(20)
-                .background(Theme.card)
-                .navigationTitle("通知を追加")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("キャンセル") {
-                            showNotificationSheet = false
-                        }
-                        .foregroundStyle(Theme.secondaryText)
-                    }
-                    
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button((editingNotificationID != nil) ? "追加" : "更新") {
-                            addNotification()
-                        }
-                        .foregroundStyle(Theme.accent)
-                        .disabled(
-                            notificationTitle.trimmingCharacters(
-                                in: .whitespacesAndNewlines
-                            ).isEmpty
-                        )
-                    }
-                }
+            Button("キャンセル", role: .cancel) {}
+            
+            Button("削除", role: .destructive) {
+                draft.notifications.removeAll { $0.id == notification.id }
             }
-            .presentationDetents([.medium, .large])
-            .presentationDragIndicator(.visible)
+            
+        } message: { notification in
+            Text("\(notification.title)の通知を削除しますか？")
         }
     }
     
-    // MARK: 通知追加
+    // MARK: - 通知一覧
     
-    private func addNotification() {
+    private var notificationListSection: some View {
         
-        let title = notificationTitle.trimmingCharacters(
-            in: .whitespacesAndNewlines
-        )
+        VStack(alignment: .leading, spacing: 12) {
+            
+            MedicationStepSectionTitle(title: "1/1 通知一覧", required: false)
+            
+            if draft.notifications.isEmpty {
+                
+                Text("通知が登録されていません")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.secondaryText)
+                    .frame(maxWidth: .infinity)
+                    .padding(20)
+                    .chipBackground()
+                
+            } else {
+                
+                ForEach(draft.notifications) { notification in
+                    notificationRow(notification)
+                }
+            }
+        }
+    }
+    
+    private func notificationRow(_ notification: MedicationNotification) -> some View {
         
-        guard !title.isEmpty else { return }
+        HStack(spacing: 12) {
+            
+            Button {
+                presentEditSheet(for: notification)
+            } label: {
+                
+                VStack(alignment: .leading, spacing: 5) {
+                    
+                    Text(notification.title)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(Theme.primaryText)
+                    
+                    Text(notification.time.formatted(date: .omitted, time: .shortened))
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.secondaryText)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 16)
+                .padding(.leading, 16)
+                .chipBackground()
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            
+            Button(role: .destructive) {
+                notificationToDelete = notification
+            } label: {
+                
+                Image(systemName: "trash")
+                    .font(.system(size: 15))
+                    .foregroundStyle(.red)
+                    .frame(width: 52, height: 52)
+                    .chipBackground()
+            }
+            .buttonStyle(.plain)
+        }
+    }
+    
+    // MARK: - 通知追加ボタン
+    
+    private var addButton: some View {
         
-        let notification = MedicationNotification(
-            title: title,
-            time: notificationTime
-        )
+        Button {
+            presentAddSheet()
+        } label: {
+            
+            Label("通知を追加", systemImage: "plus")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Theme.accentDark)
+                .frame(maxWidth: .infinity)
+                .padding(15)
+                .background(
+                    Theme.accentSoft,
+                    in: RoundedRectangle(cornerRadius: 14)
+                )
+        }
+        .buttonStyle(.plain)
+    }
+    
+    // MARK: - 通知シート
+    
+    private var notificationSheet: some View {
         
-        draft.notifications.append(notification)
+        NavigationStack {
+            
+            VStack(alignment: .leading, spacing: 24) {
+                titleField
+                timePicker
+                Spacer()
+            }
+            .padding(20)
+            .background(Theme.card)
+            .navigationTitle("通知を追加")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("キャンセル") {
+                        showNotificationSheet = false
+                    }
+                    .foregroundStyle(Theme.secondaryText)
+                }
+                
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(isEditing ? "更新" : "追加") {
+                        saveNotification()
+                    }
+                    .foregroundStyle(Theme.accent)
+                    .disabled(trimmedTitle.isEmpty)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+    
+    private var titleField: some View {
+        
+        VStack(alignment: .leading, spacing: 10) {
+            
+            Text("通知名")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Theme.primaryText)
+            
+            TextField("例：朝の服薬", text: $notificationTitle)
+                .font(.system(size: 16))
+                .foregroundStyle(Theme.primaryText)
+                .padding(16)
+                .chipBackground()
+        }
+    }
+    
+    private var timePicker: some View {
+        
+        VStack(alignment: .leading, spacing: 10) {
+            
+            Text("通知時刻")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Theme.primaryText)
+            
+            DatePicker(
+                "通知時刻",
+                selection: $notificationTime,
+                displayedComponents: .hourAndMinute
+            )
+            .datePickerStyle(.wheel)
+            .labelsHidden()
+            .frame(maxWidth: .infinity)
+        }
+    }
+    
+    // MARK: - シートの表示
+    
+    private func presentAddSheet() {
+        editingNotificationID = nil
+        notificationTitle = ""
+        notificationTime = Self.defaultTime
+        showNotificationSheet = true
+    }
+    
+    private func presentEditSheet(for notification: MedicationNotification) {
+        editingNotificationID = notification.id
+        notificationTitle = notification.title
+        notificationTime = notification.time
+        showNotificationSheet = true
+    }
+    
+    // MARK: - 通知の保存
+    
+    private func saveNotification() {
+        
+        guard !trimmedTitle.isEmpty else { return }
+        
+        if let id = editingNotificationID,
+           let index = draft.notifications.firstIndex(where: { $0.id == id }) {
+            
+            draft.notifications[index].title = trimmedTitle
+            draft.notifications[index].time = notificationTime
+            
+        } else {
+            
+            draft.notifications.append(
+                MedicationNotification(
+                    title: trimmedTitle,
+                    time: notificationTime
+                )
+            )
+        }
         
         showNotificationSheet = false
     }

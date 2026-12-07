@@ -19,78 +19,86 @@ struct MedicationBasicInfoView: View {
         ) {
             
             VStack(alignment: .leading, spacing: 24) {
-                
-                // MARK: お薬の画像
-                
-                VStack(alignment: .leading, spacing: 12) {
-                    
-                    MedicationStepSectionTitle(title: "1/2 お薬の画像", required: false)
-                    
-                    PhotosPicker(
-                        selection: $selectedPhoto,
-                        matching: .images
-                    ) {
-                        
-                        ZStack {
-                            
-                            RoundedRectangle(cornerRadius: 18)
-                                .fill(Theme.chipGray)
-                            
-                            if let image = draft.image {
-                                
-                                Image(uiImage: image)
-                                    .resizable()
-                                    .scaledToFit()
-                                    .padding(12)
-                                
-                            } else {
-                                
-                                VStack(spacing: 10) {
-                                    
-                                    Image(systemName: "camera")
-                                        .font(.system(size: 30))
-                                        .foregroundStyle(Theme.accentDark)
-                                    
-                                    Text("画像を選択")
-                                        .font(.system(size: 13, weight: .medium))
-                                        .foregroundStyle(Theme.secondaryText)
-                                }
-                            }
-                        }
-                        .frame(height: 180)
-                        .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.plain)
-                    .onChange(of: selectedPhoto) {
-                        Task {
-                            guard let data = try? await selectedPhoto?.loadTransferable(type: Data.self),
-                                  let image = UIImage(data: data) else {
-                                return
-                            }
-                            
-                            await MainActor.run {
-                                draft.image = image
-                            }
-                        }
-                    }
-                }
-                
-                // MARK: お薬の名前
-                
-                VStack(alignment: .leading, spacing: 12) {
-                    
-                    MedicationStepSectionTitle(title: "2/2 お薬の名前", required: true)
-                    
-                    TextField("例：ペンタサ錠", text: $draft.name)
-                        .font(.system(size: 15))
-                        .foregroundStyle(Theme.primaryText)
-                        .padding(16)
-                        .background(
-                            Theme.chipGray,
-                            in: RoundedRectangle(cornerRadius: 14)
-                        )
-                }
+                imageSection
+                nameSection
             }
+        }
+    }
+    
+    // MARK: - お薬の画像
+    
+    private var imageSection: some View {
+        
+        VStack(alignment: .leading, spacing: 12) {
+            
+            MedicationStepSectionTitle(title: "1/2 お薬の画像", required: false)
+            
+            PhotosPicker(selection: $selectedPhoto, matching: .images) {
+                
+                imagePreview
+                    .frame(height: 180)
+                    .frame(maxWidth: .infinity)
+                    .chipBackground(cornerRadius: 18)
+            }
+            .buttonStyle(.plain)
+            .onChange(of: selectedPhoto) {
+                Task { await loadImage() }
+            }
+        }
+    }
+    
+    @ViewBuilder
+    private var imagePreview: some View {
+        
+        if let image = draft.image {
+            
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFit()
+                .padding(12)
+            
+        } else {
+            
+            VStack(spacing: 10) {
+                
+                Image(systemName: "camera")
+                    .font(.system(size: 30))
+                    .foregroundStyle(Theme.accentDark)
+                
+                Text("画像を選択")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Theme.secondaryText)
+            }
+        }
+    }
+    
+    // MARK: - お薬の名前
+    
+    private var nameSection: some View {
+        
+        VStack(alignment: .leading, spacing: 12) {
+            
+            MedicationStepSectionTitle(title: "2/2 お薬の名前", required: true)
+            
+            TextField("例：ペンタサ錠", text: $draft.name)
+                .font(.system(size: 15))
+                .foregroundStyle(Theme.primaryText)
+                .padding(16)
+                .chipBackground()
+        }
+    }
+    
+    // MARK: - 画像の読み込み
+    
+    private func loadImage() async {
+        
+        guard let data = try? await selectedPhoto?.loadTransferable(type: Data.self),
+              let image = UIImage(data: data) else {
+            return
+        }
+        
+        await MainActor.run {
+            draft.image = image
         }
     }
 }

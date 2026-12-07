@@ -4,6 +4,7 @@ import UIKit
 
 // MARK: - お薬入力データ
 
+// お薬登録画面で入力した情報を、確定するまで一時的に保管する
 struct MedicationDraft {
     
     var image: UIImage? = nil
@@ -24,10 +25,25 @@ struct MedicationDraft {
     var isStockNotificationEnabled: Bool = false
     
     var memo: String = ""
+    
+    /// 単位の一覧から削除された単位が選ばれていたら、先頭の単位に切り替える
+    mutating func resetRemovedUnits() {
+        
+        guard let firstUnit = units.first else { return }
+        
+        if !units.contains(unit) {
+            unit = firstUnit
+        }
+        
+        if !units.contains(stockUnit) {
+            stockUnit = firstUnit
+        }
+    }
 }
 
-//MARK: - 服用通知
-struct MedicationNotification: Identifiable {
+// MARK: - 服用通知
+
+struct MedicationNotification: Identifiable, Hashable {
     var id = UUID()
     var title: String
     var time: Date
@@ -55,121 +71,36 @@ struct MedicationAddFlowView: View {
     
     var onComplete: (MedicationDraft) -> Void = { _ in }
     
+    // MARK: 状態
+    
+    private var stepCount: Int { stepTitles.count }
+    
+    private var isFirstStep: Bool { currentStep == 0 }
+    
+    private var isLastStep: Bool { currentStep == stepCount - 1 }
+    
+    private var isNextDisabled: Bool {
+        isFirstStep &&
+        draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+    
+    // MARK: Body
+    
     var body: some View {
         
         NavigationStack {
             
             VStack(spacing: 24) {
-                
-                // MARK: STEP表示
-                
-                VStack(alignment: .leading, spacing: 10) {
-                    
-                    HStack {
-                        
-                        Text("STEP \(currentStep + 1) / 5")
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundStyle(Theme.accentDark)
-                        
-                        Spacer()
-                    }
-                    
-                    HStack(spacing: 5) {
-                        
-                        ForEach(0..<5, id: \.self) { index in
-                            
-                            Capsule()
-                                .fill(
-                                    index <= currentStep
-                                    ? Theme.accent
-                                    : Theme.chipGray
-                                )
-                                .frame(height: 5)
-                        }
-                    }
-                }
-                
-                // MARK: STEP画面
-                
-                Group {
-                    
-                    switch currentStep {
-                        
-                    case 0:
-                        MedicationBasicInfoView(draft: $draft)
-                        
-                    case 1:
-                        MedicationDoseStepView(draft: $draft)
-                        
-                    case 2:
-                        MedicationNotificationStepView(draft: $draft)
-                        
-                    case 3:
-                        MedicationStockStepView(draft: $draft)
-                        
-                    case 4:
-                        MedicationMemoStepView(draft: $draft)
-                        
-                    default:
-                        EmptyView()
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                
-                // MARK: 操作ボタン
-                
-                HStack(spacing: 12) {
-                    
-                    if currentStep > 0 {
-                        
-                        Button {
-                            currentStep -= 1
-                        } label: {
-                            
-                            Text("戻る")
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(Theme.primaryText)
-                                .frame(maxWidth: .infinity)
-                                .padding(16)
-                                .background(
-                                    Theme.chipGray,
-                                    in: RoundedRectangle(cornerRadius: 14)
-                                )
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    
-                    Button {
-                        nextStep()
-                    } label: {
-                        
-                        Text(currentStep == 4 ? "登録する" : "次へ")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(16)
-                            .background(
-                                Theme.accent,
-                                in: RoundedRectangle(cornerRadius: 14)
-                            )
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(
-                        currentStep == 0 &&
-                        draft.name.trimmingCharacters(
-                            in: .whitespacesAndNewlines
-                        ).isEmpty
-                    )
-                    .opacity(
-                        currentStep == 0 &&
-                        draft.name.trimmingCharacters(
-                            in: .whitespacesAndNewlines
-                        ).isEmpty ? 0.5 : 1
-                    )
-                }
+                progressHeader
+                stepContent
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                actionButtons
             }
             .padding(18)
             .background(Theme.card.ignoresSafeArea())
+            .onChange(of: draft.units) {
+                draft.resetRemovedUnits()
+            }
             .navigationTitle("お薬を追加")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -191,20 +122,91 @@ struct MedicationAddFlowView: View {
         }
     }
     
+    // MARK: - STEP表示
+    
+    private var progressHeader: some View {
+        
+        VStack(alignment: .leading, spacing: 10) {
+            
+            Text("STEP \(currentStep + 1) / \(stepCount)")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Theme.accentDark)
+            
+            HStack(spacing: 5) {
+                
+                ForEach(0..<stepCount, id: \.self) { index in
+                    
+                    Capsule()
+                        .fill(index <= currentStep ? Theme.accent : Theme.chipGray)
+                        .frame(height: 5)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    
+    // MARK: - STEP画面
+    
+    @ViewBuilder
+    private var stepContent: some View {
+        
+        switch currentStep {
+            
+        case 0:
+            MedicationBasicInfoView(draft: $draft)
+            
+        case 1:
+            MedicationDoseStepView(draft: $draft)
+            
+        case 2:
+            MedicationNotificationStepView(draft: $draft)
+            
+        case 3:
+            MedicationStockStepView(draft: $draft)
+            
+        case 4:
+            MedicationMemoStepView(draft: $draft)
+            
+        default:
+            EmptyView()
+        }
+    }
+    
+    // MARK: - 操作ボタン
+    
+    private var actionButtons: some View {
+        
+        HStack(spacing: 12) {
+            
+            if !isFirstStep {
+                
+                MedicationFlowButton(title: "戻る", kind: .secondary) {
+                    currentStep -= 1
+                }
+            }
+            
+            MedicationFlowButton(
+                title: isLastStep ? "登録する" : "次へ",
+                kind: .primary,
+                action: nextStep
+            )
+            .disabled(isNextDisabled)
+            .opacity(isNextDisabled ? 0.5 : 1)
+        }
+    }
+    
     // MARK: - 次のSTEPへ
     
     private func nextStep() {
         
-        if currentStep < 4 {
-            
+        guard isLastStep else {
             currentStep += 1
-            
-        } else {
-            
-            completedDraft = draft
-            onComplete(draft)
-            showDetail = true
+            return
         }
+        
+        completedDraft = draft
+        onComplete(draft)
+        showDetail = true
     }
 }
 

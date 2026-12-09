@@ -48,12 +48,20 @@ struct MedicationStepSectionTitle: View {
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(Theme.primaryText)
             
-            if required {
-                Text("必須")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Color.red)
-            }
+            badge
         }
+    }
+    
+    private var badge: some View {
+        Text(required ? "必須" : "任意")
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(required ? AnyShapeStyle(Color.red) : AnyShapeStyle(Theme.secondaryText))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(
+                required ? AnyShapeStyle(Color.red.opacity(0.12)) : AnyShapeStyle(Theme.chipGray),
+                in: RoundedRectangle(cornerRadius: 4)
+            )
     }
 }
 

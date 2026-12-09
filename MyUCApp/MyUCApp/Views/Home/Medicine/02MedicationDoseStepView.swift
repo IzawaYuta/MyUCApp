@@ -27,7 +27,7 @@ struct MedicationDoseStepView: View {
         
         VStack(alignment: .leading, spacing: 12) {
             
-            MedicationStepSectionTitle(title: "1/2 1回の服用量", required: false)
+            MedicationStepSectionTitle(title: "1回の服用量", required: true)
             
             MedicationAmountField(
                 placeholder: "1",
@@ -44,7 +44,7 @@ struct MedicationDoseStepView: View {
         
         VStack(alignment: .leading, spacing: 12) {
             
-            MedicationStepSectionTitle(title: "2/2 服用タイミング", required: false)
+            MedicationStepSectionTitle(title: "服用タイミング", required: true)
             
             VStack(spacing: 0) {
                 

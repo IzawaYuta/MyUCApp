@@ -16,7 +16,7 @@ struct MedicationMemoStepView: View {
             
             VStack(alignment: .leading, spacing: 12) {
                 
-                MedicationStepSectionTitle(title: "1/1 メモ", required: false)
+                MedicationStepSectionTitle(title: "メモ", required: false)
                 
                 memoEditor
             }

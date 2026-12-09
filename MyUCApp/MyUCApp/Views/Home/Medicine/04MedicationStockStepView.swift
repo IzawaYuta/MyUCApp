@@ -41,7 +41,7 @@ struct MedicationStockStepView: View {
         
         VStack(alignment: .leading, spacing: 12) {
             
-            MedicationStepSectionTitle(title: "1/2 現在の在庫", required: false)
+            MedicationStepSectionTitle(title: "現在の在庫", required: true)
             
             MedicationAmountField(
                 placeholder: "0",
@@ -61,7 +61,7 @@ struct MedicationStockStepView: View {
             VStack(alignment: .leading, spacing: 5) {
                 
                 Toggle(
-                    "2/2 在庫通知を使用する",
+                    "在庫通知を使用する",
                     isOn: $draft.isStockNotificationEnabled
                 )
                 .tint(Theme.accent)
@@ -81,7 +81,7 @@ struct MedicationStockStepView: View {
         
         VStack(alignment: .leading, spacing: 12) {
             
-            MedicationStepSectionTitle(title: "通知する残量", required: false)
+            MedicationStepSectionTitle(title: "通知する残量", required: true)
             
             HStack(spacing: 12) {
                 

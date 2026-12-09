@@ -31,7 +31,7 @@ struct MedicationBasicInfoView: View {
         
         VStack(alignment: .leading, spacing: 12) {
             
-            MedicationStepSectionTitle(title: "1/2 お薬の画像", required: false)
+            MedicationStepSectionTitle(title: "お薬の画像", required: false)
             
             PhotosPicker(selection: $selectedPhoto, matching: .images) {
                 
@@ -78,7 +78,7 @@ struct MedicationBasicInfoView: View {
         
         VStack(alignment: .leading, spacing: 12) {
             
-            MedicationStepSectionTitle(title: "2/2 お薬の名前", required: true)
+            MedicationStepSectionTitle(title: "お薬の名前", required: true)
             
             TextField("例：ペンタサ錠", text: $draft.name)
                 .font(.system(size: 15))

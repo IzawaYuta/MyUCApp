@@ -34,8 +34,13 @@ struct MedicationFormView: View {
         draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
     }
     
+    private var isTimingValid: Bool {
+        draft.timing != .other
+        || !draft.customTiming.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+    
     private var canSave: Bool {
-        !trimmedName.isEmpty && draft.amount > 0
+        !trimmedName.isEmpty && draft.amount > 0 && isTimingValid
     }
     
     // MARK: - Body

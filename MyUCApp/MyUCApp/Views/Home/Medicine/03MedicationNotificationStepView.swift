@@ -17,6 +17,9 @@ struct MedicationNotificationStepView: View {
         from: DateComponents(hour: 8, minute: 0)
     ) ?? Date()
     
+    /// 1つのお薬に登録できる通知の上限
+    private static let maxNotificationCount = 6
+    
     // MARK: 状態
     
     private var trimmedTitle: String {
@@ -25,6 +28,10 @@ struct MedicationNotificationStepView: View {
     
     private var isEditing: Bool {
         editingNotificationID != nil
+    }
+    
+    private var isLimitReached: Bool {
+        draft.notifications.count >= Self.maxNotificationCount
     }
     
     private var isShowingDeleteAlert: Binding<Bool> {
@@ -74,11 +81,11 @@ struct MedicationNotificationStepView: View {
         
         VStack(alignment: .leading, spacing: 12) {
             
-            MedicationStepSectionTitle(title: "1/1 通知一覧", required: false)
+            MedicationStepSectionTitle(title: "通知一覧", required: false)
             
             if draft.notifications.isEmpty {
                 
-                Text("通知は登録されていません")
+                Text("通知が登録されていません")
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.secondaryText)
                     .frame(maxWidth: .infinity)
@@ -138,21 +145,33 @@ struct MedicationNotificationStepView: View {
     
     private var addButton: some View {
         
-        Button {
-            presentAddSheet()
-        } label: {
+        VStack(alignment: .leading, spacing: 8) {
             
-            Label("通知を追加", systemImage: "plus")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Theme.accentDark)
-                .frame(maxWidth: .infinity)
-                .padding(15)
-                .background(
-                    Theme.accentSoft,
-                    in: RoundedRectangle(cornerRadius: 14)
-                )
+            Button {
+                presentAddSheet()
+            } label: {
+                
+                Label("通知を追加", systemImage: "plus")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Theme.accentDark)
+                    .frame(maxWidth: .infinity)
+                    .padding(15)
+                    .background(
+                        Theme.accentSoft,
+                        in: RoundedRectangle(cornerRadius: 14)
+                    )
+            }
+            .buttonStyle(.plain)
+            .disabled(isLimitReached)
+            .opacity(isLimitReached ? 0.5 : 1)
+            
+            if isLimitReached {
+                
+                Text("通知は\(Self.maxNotificationCount)件まで登録できます。")
+                    .font(.caption2)
+                    .foregroundStyle(Theme.secondaryText)
+            }
         }
-        .buttonStyle(.plain)
     }
     
     // MARK: - 通知シート
@@ -230,6 +249,8 @@ struct MedicationNotificationStepView: View {
     // MARK: - シートの表示
     
     private func presentAddSheet() {
+        guard !isLimitReached else { return }
+        
         editingNotificationID = nil
         notificationTitle = ""
         notificationTime = Self.defaultTime

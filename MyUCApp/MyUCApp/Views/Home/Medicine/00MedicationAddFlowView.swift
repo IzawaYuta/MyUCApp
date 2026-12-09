@@ -80,8 +80,22 @@ struct MedicationAddFlowView: View {
     private var isLastStep: Bool { currentStep == stepCount - 1 }
     
     private var isNextDisabled: Bool {
-        isFirstStep &&
-        draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        
+        switch currentStep {
+            
+        case 0:
+            return isBlank(draft.name)
+            
+        case 1:
+            return draft.timing == .other && isBlank(draft.customTiming)
+            
+        default:
+            return false
+        }
+    }
+    
+    private func isBlank(_ text: String) -> Bool {
+        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
     
     // MARK: Body

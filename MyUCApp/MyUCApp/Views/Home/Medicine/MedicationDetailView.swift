@@ -60,10 +60,23 @@ struct MedicationDetailView: View {
             .frame(maxWidth: .infinity)
             .chipBackground(cornerRadius: 18)
             
-            Text(draft.name)
-                .font(.system(size: 21, weight: .bold))
-                .foregroundStyle(Theme.primaryText)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 8) {
+                
+                Text(draft.name)
+                    .font(.system(size: 21, weight: .bold))
+                    .foregroundStyle(Theme.primaryText)
+                
+                if draft.isStockManagementEnabled {
+                    
+                    Text("あと\(stockText(draft.stockAmount))")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Theme.accentDark)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Theme.accentSoft, in: Capsule())
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
     

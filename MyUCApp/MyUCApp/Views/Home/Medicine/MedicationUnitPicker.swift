@@ -69,7 +69,7 @@ struct MedicationUnitPicker: View {
         }
         .fixedSize()
         .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .frame(height: 56)
         .chipBackground()
     }
 }
@@ -156,28 +156,45 @@ struct MedicationUnitEditView: View {
     
     private var unitList: some View {
         
-        List {
+        ScrollView {
             
-            ForEach(units, id: \.self) { unit in
+            VStack(spacing: 10) {
                 
-                Text(unit)
-                    .font(.system(size: 15))
-                    .foregroundStyle(Theme.primaryText)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-                    .swipeActions(
-                        edge: .trailing,
-                        allowsFullSwipe: false
-                    ) {
-                        Button(role: .destructive) {
-                            deleteUnit(unit)
-                        } label: {
-                            Label("削除", systemImage: "trash")
-                        }
-                    }
+                ForEach(units, id: \.self) { unit in
+                    unitRow(unit)
+                }
             }
+            .padding(.horizontal, 18)
+            .padding(.bottom, 16)
         }
-        .listStyle(.plain)
+    }
+    
+    private func unitRow(_ unit: String) -> some View {
+        
+        HStack(spacing: 12) {
+            
+            Text(unit)
+                .font(.system(size: 15))
+                .foregroundStyle(Theme.primaryText)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .frame(height: 52)
+                .chipBackground()
+            
+            Button(role: .destructive) {
+                deleteUnit(unit)
+            } label: {
+                
+                Image(systemName: "trash")
+                    .font(.system(size: 15))
+                    .foregroundStyle(.red)
+                    .frame(width: 52, height: 52)
+                    .chipBackground()
+            }
+            .buttonStyle(.plain)
+            .disabled(units.count <= 1)
+            .opacity(units.count <= 1 ? 0.5 : 1)
+        }
     }
     
     // MARK: - 追加

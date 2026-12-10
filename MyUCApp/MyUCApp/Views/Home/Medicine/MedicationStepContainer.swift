@@ -31,7 +31,9 @@ struct MedicationStepContainer<Content: View>: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 8)
+            .padding(.horizontal, 4)
         }
+        .padding(.horizontal, -4)
     }
 }
 
@@ -115,6 +117,7 @@ struct MedicationAmountField: View {
     @Binding var amount: Double
     @Binding var unit: String
     @Binding var units: [String]
+    var unitHorizontalPadding: CGFloat = 20
     
     var body: some View {
         HStack(spacing: 12) {
@@ -125,7 +128,8 @@ struct MedicationAmountField: View {
             
             MedicationUnitPicker(
                 selectedUnit: $unit,
-                units: $units
+                units: $units,
+                horizontalPadding: unitHorizontalPadding
             )
             .frame(height: 56)
         }

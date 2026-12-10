@@ -12,7 +12,9 @@ struct MedicationDraft {
     
     var amount: Double = 1
     var unit: String = "錠"
-    var units: [String] = ["錠", "包", "個", "ml", "mg", "g", "滴"]
+    var units: [String] = ["錠", "包", "個", "ml", "mg", "g", "滴"] {
+        didSet { syncSelectedUnits(from: oldValue) }
+    }
     var timing: MedicationTiming = .afterMeal
     var customTiming: String = ""
     
@@ -26,18 +28,22 @@ struct MedicationDraft {
     
     var memo: String = ""
     
-    /// 単位の一覧から削除された単位が選ばれていたら、先頭の単位に切り替える
-    mutating func resetRemovedUnits() {
+    /// 単位の一覧が変わったとき、選ばれている単位を合わせる
+    private mutating func syncSelectedUnits(from oldUnits: [String]) {
         
+        // 名前の変更: 同じ位置の単位が書き換わったら、選ばれている単位も新しい名前にする
+        if oldUnits.count == units.count {
+            for (oldUnit, newUnit) in zip(oldUnits, units) where oldUnit != newUnit {
+                if unit == oldUnit { unit = newUnit }
+                if stockUnit == oldUnit { stockUnit = newUnit }
+            }
+        }
+        
+        // 削除: 選ばれていた単位が一覧になければ、先頭の単位に切り替える
         guard let firstUnit = units.first else { return }
         
-        if !units.contains(unit) {
-            unit = firstUnit
-        }
-        
-        if !units.contains(stockUnit) {
-            stockUnit = firstUnit
-        }
+        if !units.contains(unit) { unit = firstUnit }
+        if !units.contains(stockUnit) { stockUnit = firstUnit }
     }
 }
 
@@ -112,9 +118,6 @@ struct MedicationAddFlowView: View {
             }
             .padding(18)
             .background(Theme.card.ignoresSafeArea())
-            .onChange(of: draft.units) {
-                draft.resetRemovedUnits()
-            }
             .navigationTitle("お薬を追加")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

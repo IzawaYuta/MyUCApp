@@ -13,6 +13,9 @@ struct MedicationNotificationStepView: View {
     @State private var editingNotificationID: UUID?
     @State private var notificationToDelete: MedicationNotification?
     
+    /// 通知の行の高さ(削除ボタンはこの高さの正方形)
+    private static let rowHeight: CGFloat = 64
+    
     private static let defaultTime = Calendar.current.date(
         from: DateComponents(hour: 8, minute: 0)
     ) ?? Date()
@@ -120,8 +123,8 @@ struct MedicationNotificationStepView: View {
                         .foregroundStyle(Theme.secondaryText)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 16)
                 .padding(.leading, 16)
+                .frame(height: Self.rowHeight)
                 .chipBackground()
                 .contentShape(Rectangle())
             }
@@ -134,7 +137,7 @@ struct MedicationNotificationStepView: View {
                 Image(systemName: "trash")
                     .font(.system(size: 15))
                     .foregroundStyle(.red)
-                    .frame(width: 52, height: 52)
+                    .frame(width: Self.rowHeight, height: Self.rowHeight)
                     .chipBackground()
             }
             .buttonStyle(.plain)

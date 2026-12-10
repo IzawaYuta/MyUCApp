@@ -8,6 +8,9 @@ struct MedicationUnitPicker: View {
     @Binding var selectedUnit: String
     @Binding var units: [String]
     
+    /// 単位の背景の左右の余白
+    var horizontalPadding: CGFloat = 12
+    
     @State private var showUnitSheet = false
     
     var body: some View {
@@ -68,7 +71,7 @@ struct MedicationUnitPicker: View {
                 .foregroundStyle(Theme.secondaryText)
         }
         .fixedSize()
-        .padding(.horizontal, 12)
+        .padding(.horizontal, horizontalPadding)
         .frame(height: 56)
         .chipBackground()
     }
@@ -173,13 +176,9 @@ struct MedicationUnitEditView: View {
         
         HStack(spacing: 12) {
             
-            Text(unit)
-                .font(.system(size: 15))
-                .foregroundStyle(Theme.primaryText)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 16)
-                .frame(height: 52)
-                .chipBackground()
+            MedicationUnitNameField(unit: unit, units: units) { newUnit in
+                renameUnit(from: unit, to: newUnit)
+            }
             
             Button(role: .destructive) {
                 deleteUnit(unit)
@@ -208,6 +207,19 @@ struct MedicationUnitEditView: View {
         newUnit = ""
     }
     
+    // MARK: - 名前の変更
+    
+    private func renameUnit(from oldUnit: String, to newUnit: String) {
+        
+        guard let index = units.firstIndex(of: oldUnit) else { return }
+        
+        if selectedUnit == oldUnit {
+            selectedUnit = newUnit
+        }
+        
+        units[index] = newUnit
+    }
+    
     // MARK: - 削除
     
     private func deleteUnit(_ unit: String) {
@@ -218,6 +230,64 @@ struct MedicationUnitEditView: View {
         
         if selectedUnit == unit {
             selectedUnit = units.first ?? ""
+        }
+    }
+}
+
+// MARK: - 単位の名前の入力欄
+
+private struct MedicationUnitNameField: View {
+    
+    let unit: String
+    let units: [String]
+    let onRename: (String) -> Void
+    
+    @State private var text: String
+    @FocusState private var isFocused: Bool
+    
+    init(
+        unit: String,
+        units: [String],
+        onRename: @escaping (String) -> Void
+    ) {
+        self.unit = unit
+        self.units = units
+        self.onRename = onRename
+        _text = State(initialValue: unit)
+    }
+    
+    var body: some View {
+        
+        TextField("単位", text: $text)
+            .font(.system(size: 15))
+            .foregroundStyle(Theme.primaryText)
+            .padding(.horizontal, 16)
+            .frame(height: 52)
+            .chipBackground()
+            .focused($isFocused)
+            .onSubmit {
+                commit()
+            }
+            .onChange(of: isFocused) { _, isFocused in
+                if !isFocused { commit() }
+            }
+    }
+    
+    /// 入力の確定時に、空欄や重複なら元の名前に戻す
+    private func commit() {
+        
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let isDuplicate = trimmed != unit && units.contains(trimmed)
+        
+        guard !trimmed.isEmpty, !isDuplicate else {
+            text = unit
+            return
+        }
+        
+        text = trimmed
+        
+        if trimmed != unit {
+            onRename(trimmed)
         }
     }
 }

@@ -75,7 +75,7 @@ extension Medication {
     
     init(draft: MedicationDraft) {
         self.init(
-            name: draft.name,
+            name: draft.name.trimmingCharacters(in: .whitespacesAndNewlines),
             dose: Dose(amount: draft.amount, unit: draft.unit),
             timing: draft.timing,
             imageData: draft.image?.jpegData(compressionQuality: 0.8),

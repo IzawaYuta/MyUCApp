@@ -6,6 +6,7 @@ import SwiftUI
 struct MedicationListView: View {
     
     @State private var showPickSheet = false
+    @State private var showAddFlow = false
     
     @State private var medications: [Medication]
     
@@ -25,9 +26,10 @@ struct MedicationListView: View {
                     ForEach(medications) { medication in
                         
                         NavigationLink {
-                            MedicationFormView(medication: medication) { updated in
-                                updateMedication(updated)
-                            }
+                            MedicationDetailView(
+                                medication: medication,
+                                onSave: saveMedication
+                            )
                         } label: {
                             MedicationListRow(medication: medication)
                         }
@@ -54,10 +56,8 @@ struct MedicationListView: View {
             .toolbar {
                 
                 ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink {
-                        MedicationFormView { newMedication in
-                            medications.append(newMedication)
-                        }
+                    Button {
+                        showAddFlow = true
                     } label: {
                         Image(systemName: "plus")
                             .font(.system(size: 18, weight: .semibold))
@@ -79,18 +79,21 @@ struct MedicationListView: View {
             .sheet(isPresented: $showPickSheet) {
                 MedicationPickSheet(medications: medications)
             }
+            .sheet(isPresented: $showAddFlow) {
+                MedicationAddFlowView(onSave: saveMedication)
+            }
         }
     }
     
     // MARK: - お薬の更新
     
-    private func updateMedication(_ updated: Medication) {
+    private func saveMedication(_ medication: Medication) {
         
-        guard let index = medications.firstIndex(
-            where: { $0.id == updated.id }
-        ) else { return }
-        
-        medications[index] = updated
+        if let index = medications.firstIndex(where: { $0.id == medication.id }) {
+            medications[index] = medication
+        } else {
+            medications.append(medication)
+        }
     }
     
     // MARK: - 使用状態の切り替え

@@ -5,32 +5,138 @@ import SwiftUI
 
 struct MedicationDetailView: View {
     
-    let draft: MedicationDraft
+    let onSave: (Medication) -> Void
+    
+    @State private var medication: Medication
+    @State private var draft: MedicationDraft               // 表示用
+    @State private var editingDraft = MedicationDraft()     // 編集中
+    @State private var isEditing = false
+    
+    init(
+        medication: Medication,
+        onSave: @escaping (Medication) -> Void = { _ in }
+    ) {
+        self.onSave = onSave
+        _medication = State(initialValue: medication)
+        _draft = State(initialValue: MedicationDraft(medication: medication))
+    }
     
     private var hasMemo: Bool {
         !draft.memo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
     
+    /// 保存できる条件(名前・服用量・「その他」のタイミング)
+    private var canSave: Bool {
+        
+        let hasName = !editingDraft.name
+            .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        
+        let hasTiming = editingDraft.timing != .other
+        || !editingDraft.customTiming
+            .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        
+        return hasName && editingDraft.amount > 0 && hasTiming
+    }
+    
+    
     var body: some View {
         
         ScrollView {
             
-            VStack(alignment: .leading, spacing: 18) {
-                
-                basicInfo
-                doseSection
-                notificationSection
-                stockSection
-                
-                if hasMemo {
-                    memoSection
-                }
+            if isEditing {
+                editForm
+            } else {
+                detailContent
             }
-            .padding(18)
         }
         .background(Theme.card.ignoresSafeArea())
-        .navigationTitle("お薬詳細")
+        .navigationTitle(isEditing ? "お薬を編集" : "お薬詳細")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(isEditing)
+        .toolbar { toolbarContent }
+    }
+    
+    // MARK: - 閲覧
+    
+    private var detailContent: some View {
+        
+        VStack(alignment: .leading, spacing: 18) {
+            
+            basicInfo
+            doseSection
+            notificationSection
+            stockSection
+            
+            if hasMemo {
+                memoSection
+            }
+        }
+        .padding(18)
+    }
+    
+    // MARK: - 編集
+    
+    private var editForm: some View {
+        
+        VStack(alignment: .leading, spacing: 32) {
+            
+            MedicationBasicInfoView(draft: $editingDraft)
+            MedicationDoseStepView(draft: $editingDraft)
+            MedicationNotificationStepView(draft: $editingDraft)
+            MedicationStockStepView(draft: $editingDraft)
+            MedicationMemoStepView(draft: $editingDraft)
+        }
+        .padding(18)
+    }
+    
+    @ToolbarContentBuilder
+    private var toolbarContent: some ToolbarContent {
+        
+        if isEditing {
+            
+            ToolbarItem(placement: .topBarLeading) {
+                Button("キャンセル") {
+                    isEditing = false
+                }
+                .foregroundStyle(Theme.secondaryText)
+            }
+            
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("保存") {
+                    saveChanges()
+                }
+                .fontWeight(.bold)
+                .foregroundStyle(Theme.accent)
+                .disabled(!canSave)
+            }
+            
+        } else {
+            
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("編集") {
+                    startEditing()
+                }
+                .foregroundStyle(Theme.accent)
+            }
+        }
+    }
+    
+    private func startEditing() {
+        editingDraft = MedicationDraft(medication: medication)
+        isEditing = true
+    }
+    
+    private func saveChanges() {
+        
+        guard canSave else { return }
+        
+        var result = Medication(draft: editingDraft)
+        result.id = medication.id
+        result.isActive = medication.isActive
+        medication = result
+        draft = MedicationDraft(medication: result)
+        onSave(result)
+        isEditing = false
     }
     
     // MARK: - 基本情報
@@ -269,10 +375,9 @@ struct MedicationDetailView: View {
 #Preview("お薬詳細") {
     NavigationStack {
         MedicationDetailView(
-            draft: MedicationDraft(
+            medication: Medication(
                 name: "ペンタサ錠",
-                amount: 2,
-                unit: "錠",
+                dose: Dose(amount: 2, unit: "錠"),
                 timing: .afterMeal,
                 notifications: [
                     MedicationNotification(

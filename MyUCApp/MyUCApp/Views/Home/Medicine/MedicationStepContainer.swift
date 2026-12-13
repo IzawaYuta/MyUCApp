@@ -54,16 +54,30 @@ struct MedicationStepSectionTitle: View {
         }
     }
     
+    // MARK: 必須・任意のバッジ
+    
     private var badge: some View {
         Text(required ? "必須" : "任意")
             .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(required ? AnyShapeStyle(Color.red) : AnyShapeStyle(Theme.secondaryText))
+            .foregroundStyle(badgeForeground)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(
-                required ? AnyShapeStyle(Color.red.opacity(0.12)) : AnyShapeStyle(Theme.chipGray),
+                badgeBackground,
                 in: RoundedRectangle(cornerRadius: 4)
             )
+    }
+    
+    private var badgeForeground: AnyShapeStyle {
+        required
+        ? AnyShapeStyle(Color.red)
+        : AnyShapeStyle(Theme.secondaryText)
+    }
+    
+    private var badgeBackground: AnyShapeStyle {
+        required
+        ? AnyShapeStyle(Color.red.opacity(0.12))
+        : AnyShapeStyle(Theme.chipGray)
     }
 }
 
@@ -99,16 +113,6 @@ struct MedicationNumberField: View {
     }
 }
 
-// MARK: - Preview
-
-#Preview("数値入力欄") {
-    MedicationNumberField(
-        placeholder: "1",
-        value: .constant(1)
-    )
-    .padding()
-}
-
 // MARK: - 数値 + 単位入力
 
 struct MedicationAmountField: View {
@@ -136,29 +140,6 @@ struct MedicationAmountField: View {
     }
 }
 
-// MARK: - Preview
-
-#Preview("数値 + 単位入力") {
-    MedicationAmountFieldPreview()
-}
-
-private struct MedicationAmountFieldPreview: View {
-    
-    @State private var amount: Double = 1
-    @State private var unit = "錠"
-    @State private var units = ["錠", "包", "個", "ml", "mg", "g", "滴"]
-    
-    var body: some View {
-        MedicationAmountField(
-            placeholder: "1",
-            amount: $amount,
-            unit: $unit,
-            units: $units
-        )
-        .padding()
-    }
-}
-
 // MARK: - STEP 操作ボタン(戻る / 次へ)
 
 struct MedicationFlowButton: View {
@@ -176,47 +157,33 @@ struct MedicationFlowButton: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(foregroundStyle)
+                .foregroundStyle(foreground)
                 .frame(maxWidth: .infinity)
                 .padding(16)
                 .background(
-                    backgroundStyle,
+                    background,
                     in: RoundedRectangle(cornerRadius: 14)
                 )
         }
         .buttonStyle(.plain)
     }
     
-    private var foregroundStyle: AnyShapeStyle {
+    private var foreground: AnyShapeStyle {
         switch kind {
-        case .secondary:
-            return AnyShapeStyle(Theme.primaryText)
-        case .primary:
-            return AnyShapeStyle(Color.white)
+        case .secondary: AnyShapeStyle(Theme.primaryText)
+        case .primary:   AnyShapeStyle(Color.white)
         }
     }
     
-    private var backgroundStyle: AnyShapeStyle {
+    private var background: AnyShapeStyle {
         switch kind {
-        case .secondary:
-            return AnyShapeStyle(Theme.chipGray)
-        case .primary:
-            return AnyShapeStyle(Theme.accent)
+        case .secondary: AnyShapeStyle(Theme.chipGray)
+        case .primary:   AnyShapeStyle(Theme.accent)
         }
     }
 }
 
-// MARK: - Preview
-
-#Preview("STEP 操作ボタン") {
-    HStack(spacing: 12) {
-        MedicationFlowButton(title: "戻る", kind: .secondary) {}
-        MedicationFlowButton(title: "次へ", kind: .primary) {}
-    }
-    .padding()
-}
-
-// MARK: - 前後の空白・等幅フォントTextField再利用
+// MARK: - 入力ルール(前後の空白の削除・等幅フォントの数値文字列)
 
 struct MedicationInputRules: OptionSet {
     
@@ -238,10 +205,13 @@ private struct MedicationInputModifier: ViewModifier {
     
     @FocusState private var isFocused: Bool
     
+    private var isTrimmed: Bool { rules.contains(.trimmed) }
+    private var isNumeric: Bool { rules.contains(.numeric) }
+    
     @ViewBuilder
     func body(content: Content) -> some View {
         
-        if rules.contains(.numeric) {
+        if isNumeric {
             
             base(content)
                 .keyboardType(.decimalPad)
@@ -263,7 +233,7 @@ private struct MedicationInputModifier: ViewModifier {
                 commit()
             }
             .onChange(of: text) { _, newValue in
-                guard rules.contains(.numeric) else { return }
+                guard isNumeric else { return }
                 
                 let filtered = numericString(from: newValue)
                 if filtered != newValue {
@@ -272,11 +242,11 @@ private struct MedicationInputModifier: ViewModifier {
             }
     }
     
-    // MARK: - 入力の確定
+    // MARK: 入力の確定
     
     private func commit() {
         
-        guard rules.contains(.trimmed) else { return }
+        guard isTrimmed else { return }
         
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed != text {
@@ -284,7 +254,7 @@ private struct MedicationInputModifier: ViewModifier {
         }
     }
     
-    // MARK: - 数値文字列
+    // MARK: 数値文字列
     
     /// 0〜9 と、最初の1つの小数点だけを残す
     private func numericString(from string: String) -> String {
@@ -324,35 +294,85 @@ extension View {
     }
 }
 
-// MARK: - Preview
+// MARK: - Preview(共通部品まとめ)
 
-#Preview("入力ルール") {
-    MedicationInputRulesPreview()
+#Preview("共通部品") {
+    MedicationComponentsPreview()
 }
 
-private struct MedicationInputRulesPreview: View {
+private struct MedicationComponentsPreview: View {
     
+    @State private var amount: Double = 1
+    @State private var unit = "錠"
+    @State private var units = ["錠", "包", "個", "ml", "mg", "g", "滴"]
     @State private var name = ""
-    @State private var amount = ""
+    @State private var numberText = ""
     
     var body: some View {
         
-        VStack(alignment: .leading, spacing: 16) {
+        MedicationStepContainer(
+            title: "共通部品",
+            subtitle: "共通レイアウトとコンポーネントの確認用です"
+        ) {
             
-            TextField("前後の空白を削除", text: $name)
-                .inputRules([.trimmed], text: $name)
-                .padding(16)
-                .chipBackground()
-            
-            TextField("数値文字列", text: $amount)
-                .inputRules([.numeric], text: $amount)
-                .font(.system(size: 18, weight: .semibold))
-                .padding(16)
-                .chipBackground()
-            
-            Text("name: [\(name)]")
-            Text("amount: [\(amount)]")
+            VStack(alignment: .leading, spacing: 24) {
+                
+                section("セクション見出し") {
+                    MedicationStepSectionTitle(title: "必須の項目", required: true)
+                    MedicationStepSectionTitle(title: "任意の項目", required: false)
+                }
+                
+                section("数値入力欄") {
+                    MedicationNumberField(placeholder: "1", value: $amount)
+                }
+                
+                section("数値 + 単位入力") {
+                    MedicationAmountField(
+                        placeholder: "1",
+                        amount: $amount,
+                        unit: $unit,
+                        units: $units
+                    )
+                }
+                
+                section("入力ルール") {
+                    
+                    TextField("前後の空白を削除", text: $name)
+                        .inputRules([.trimmed], text: $name)
+                        .padding(16)
+                        .chipBackground()
+                    
+                    TextField("数値文字列", text: $numberText)
+                        .inputRules([.numeric], text: $numberText)
+                        .font(.system(size: 18, weight: .semibold))
+                        .padding(16)
+                        .chipBackground()
+                }
+                
+                section("STEP 操作ボタン") {
+                    HStack(spacing: 12) {
+                        MedicationFlowButton(title: "戻る", kind: .secondary) {}
+                        MedicationFlowButton(title: "次へ", kind: .primary) {}
+                    }
+                }
+            }
         }
-        .padding()
+        .padding(18)
+        .background(Theme.card)
+    }
+    
+    private func section<Content: View>(
+        _ title: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        
+        VStack(alignment: .leading, spacing: 12) {
+            
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(Theme.secondaryText)
+            
+            content()
+        }
     }
 }

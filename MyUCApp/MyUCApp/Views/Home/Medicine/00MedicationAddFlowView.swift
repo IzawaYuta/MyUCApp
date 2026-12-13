@@ -64,9 +64,6 @@ struct MedicationAddFlowView: View {
     @State private var draft = MedicationDraft()
     @State private var currentStep = 0
     
-    @State private var showDetail = false
-    @State private var completedDraft: MedicationDraft?
-    
     private let stepTitles = [
         "お薬の基本情報",
         "服用量・タイミング",
@@ -75,7 +72,7 @@ struct MedicationAddFlowView: View {
         "メモ"
     ]
     
-    var onComplete: (MedicationDraft) -> Void = { _ in }
+    var onSave: (Medication) -> Void = { _ in }
     
     // MARK: 状態
     
@@ -128,12 +125,6 @@ struct MedicationAddFlowView: View {
                         dismiss()
                     }
                     .foregroundStyle(Theme.accent)
-                }
-            }
-            .navigationDestination(isPresented: $showDetail) {
-                
-                if let completedDraft {
-                    MedicationDetailView(draft: completedDraft)
                 }
             }
         }
@@ -221,9 +212,8 @@ struct MedicationAddFlowView: View {
             return
         }
         
-        completedDraft = draft
-        onComplete(draft)
-        showDetail = true
+        onSave(Medication(draft: draft))
+        dismiss()
     }
 }
 

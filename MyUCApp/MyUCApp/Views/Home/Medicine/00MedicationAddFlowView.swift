@@ -4,7 +4,6 @@ import UIKit
 
 // MARK: - お薬入力データ
 
-// お薬登録画面で入力した情報を、確定するまで一時的に保管する
 struct MedicationDraft {
     
     var image: UIImage? = nil

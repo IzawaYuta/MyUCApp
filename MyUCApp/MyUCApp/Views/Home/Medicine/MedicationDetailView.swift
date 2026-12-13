@@ -38,16 +38,24 @@ struct MedicationDetailView: View {
         return hasName && editingDraft.amount > 0 && hasTiming
     }
     
+    // MARK: - Body
     
     var body: some View {
         
         ScrollView {
             
-            if isEditing {
-                editForm
-            } else {
-                detailContent
+            VStack(alignment: .leading, spacing: 18) {
+                
+                basicInfo
+                doseSection
+                notificationSection
+                stockSection
+                
+                if isEditing || hasMemo {
+                    memoSection
+                }
             }
+            .padding(18)
         }
         .background(Theme.card.ignoresSafeArea())
         .navigationTitle(isEditing ? "お薬を編集" : "お薬詳細")
@@ -56,38 +64,7 @@ struct MedicationDetailView: View {
         .toolbar { toolbarContent }
     }
     
-    // MARK: - 閲覧
-    
-    private var detailContent: some View {
-        
-        VStack(alignment: .leading, spacing: 18) {
-            
-            basicInfo
-            doseSection
-            notificationSection
-            stockSection
-            
-            if hasMemo {
-                memoSection
-            }
-        }
-        .padding(18)
-    }
-    
-    // MARK: - 編集
-    
-    private var editForm: some View {
-        
-        VStack(alignment: .leading, spacing: 32) {
-            
-            MedicationBasicInfoView(draft: $editingDraft)
-            MedicationDoseStepView(draft: $editingDraft)
-            MedicationNotificationStepView(draft: $editingDraft)
-            MedicationStockStepView(draft: $editingDraft)
-            MedicationMemoStepView(draft: $editingDraft)
-        }
-        .padding(18)
-    }
+    // MARK: - ツールバー
     
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
@@ -121,6 +98,8 @@ struct MedicationDetailView: View {
         }
     }
     
+    // MARK: - 編集の開始と保存
+    
     private func startEditing() {
         editingDraft = MedicationDraft(medication: medication)
         isEditing = true
@@ -133,6 +112,7 @@ struct MedicationDetailView: View {
         var result = Medication(draft: editingDraft)
         result.id = medication.id
         result.isActive = medication.isActive
+        
         medication = result
         draft = MedicationDraft(medication: result)
         onSave(result)
@@ -141,7 +121,17 @@ struct MedicationDetailView: View {
     
     // MARK: - 基本情報
     
+    @ViewBuilder
     private var basicInfo: some View {
+        
+        if isEditing {
+            MedicationBasicInfoFields(draft: $editingDraft)
+        } else {
+            basicInfoContent
+        }
+    }
+    
+    private var basicInfoContent: some View {
         
         VStack(spacing: 14) {
             
@@ -192,17 +182,24 @@ struct MedicationDetailView: View {
         
         detailSection(title: "服用方法", icon: "pills") {
             
-            detailRow(
-                title: "1回の服用量",
-                value: Dose(amount: draft.amount, unit: draft.unit).text
-            )
-            
-            detailDivider
-            
-            detailRow(
-                title: "服用タイミング",
-                value: draft.timing.title
-            )
+            if isEditing {
+                
+                MedicationDoseFields(draft: $editingDraft)
+                
+            } else {
+                
+                detailRow(
+                    title: "1回の服用量",
+                    value: Dose(amount: draft.amount, unit: draft.unit).text
+                )
+                
+                detailDivider
+                
+                detailRow(
+                    title: "服用タイミング",
+                    value: draft.timing.title
+                )
+            }
         }
     }
     
@@ -212,7 +209,11 @@ struct MedicationDetailView: View {
         
         detailSection(title: "服用通知", icon: "bell") {
             
-            if draft.notifications.isEmpty {
+            if isEditing {
+                
+                MedicationNotificationFields(draft: $editingDraft)
+                
+            } else if draft.notifications.isEmpty {
                 
                 detailRow(
                     title: "通知設定",
@@ -243,37 +244,44 @@ struct MedicationDetailView: View {
         
         detailSection(title: "在庫管理", icon: "archivebox") {
             
-            detailRow(
-                title: "在庫管理",
-                value: onOffText(draft.isStockManagementEnabled),
-                isEnabled: draft.isStockManagementEnabled
-            )
-            
-            if draft.isStockManagementEnabled {
+            if isEditing {
                 
-                detailDivider
+                MedicationStockFields(draft: $editingDraft)
+                
+            } else {
                 
                 detailRow(
-                    title: "現在の在庫",
-                    value: stockText(draft.stockAmount)
+                    title: "在庫管理",
+                    value: onOffText(draft.isStockManagementEnabled),
+                    isEnabled: draft.isStockManagementEnabled
                 )
                 
-                detailDivider
-                
-                detailRow(
-                    title: "在庫通知",
-                    value: onOffText(draft.isStockNotificationEnabled),
-                    isEnabled: draft.isStockNotificationEnabled
-                )
-                
-                if draft.isStockNotificationEnabled {
+                if draft.isStockManagementEnabled {
                     
                     detailDivider
                     
                     detailRow(
-                        title: "通知する残量",
-                        value: stockText(draft.stockAlertAmount)
+                        title: "現在の在庫",
+                        value: stockText(draft.stockAmount)
                     )
+                    
+                    detailDivider
+                    
+                    detailRow(
+                        title: "在庫通知",
+                        value: onOffText(draft.isStockNotificationEnabled),
+                        isEnabled: draft.isStockNotificationEnabled
+                    )
+                    
+                    if draft.isStockNotificationEnabled {
+                        
+                        detailDivider
+                        
+                        detailRow(
+                            title: "通知する残量",
+                            value: stockText(draft.stockAlertAmount)
+                        )
+                    }
                 }
             }
         }
@@ -285,16 +293,24 @@ struct MedicationDetailView: View {
         
         detailSection(title: "メモ", icon: "note.text") {
             
-            Text(draft.memo)
-                .font(.system(size: 14))
-                .foregroundStyle(Theme.primaryText)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
+            if isEditing {
+                
+                MedicationMemoFields(draft: $editingDraft)
+                
+            } else {
+                
+                Text(draft.memo)
+                    .font(.system(size: 14))
+                    .foregroundStyle(Theme.primaryText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
     
     // MARK: - 共通パーツ
     
+    /// 閲覧中はグレーのカード、編集中は白いカード(入力欄のグレーを見分けるため)
     private func detailSection<Content: View>(
         title: String,
         icon: String,
@@ -319,7 +335,16 @@ struct MedicationDetailView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .chipBackground(cornerRadius: 16)
+        .background(
+            isEditing ? AnyShapeStyle(Theme.card) : AnyShapeStyle(Theme.chipGray),
+            in: RoundedRectangle(cornerRadius: 16)
+        )
+        .overlay {
+            if isEditing {
+                RoundedRectangle(cornerRadius: 16)
+                    .stroke(Theme.line, lineWidth: 1)
+            }
+        }
     }
     
     private func detailRow(
@@ -376,7 +401,7 @@ struct MedicationDetailView: View {
     NavigationStack {
         MedicationDetailView(
             medication: Medication(
-                name: "ペンタサ錠",
+                name: "薬A",
                 dose: Dose(amount: 2, unit: "錠"),
                 timing: .afterMeal,
                 notifications: [
@@ -398,7 +423,7 @@ struct MedicationDetailView: View {
                 stockUnit: "錠",
                 stockAlertAmount: 10,
                 isStockNotificationEnabled: true,
-                memo: "服用時の注意点や、医師からの指示など"
+                memo: "食後に水またはぬるま湯で服用する"
             )
         )
     }

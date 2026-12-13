@@ -7,14 +7,28 @@ struct MedicationNotificationStepView: View {
     
     @Binding var draft: MedicationDraft
     
+    var body: some View {
+        
+        MedicationStepContainer(
+            title: "服用通知",
+            subtitle: "通知する名前と時刻を自由に設定できます"
+        ) {
+            MedicationNotificationFields(draft: $draft)
+        }
+    }
+}
+
+// MARK: - 入力欄(STEP 3 と詳細画面の編集で共通)
+
+struct MedicationNotificationFields: View {
+    
+    @Binding var draft: MedicationDraft
+    
     @State private var showNotificationSheet = false
     @State private var notificationTitle = ""
-    @State private var notificationTime = MedicationNotificationStepView.defaultTime
+    @State private var notificationTime = MedicationNotificationFields.defaultTime
     @State private var editingNotificationID: UUID?
     @State private var notificationToDelete: MedicationNotification?
-    
-    /// 通知の行の高さ(削除ボタンはこの高さの正方形)
-    private static let rowHeight: CGFloat = 64
     
     private static let defaultTime = Calendar.current.date(
         from: DateComponents(hour: 8, minute: 0)
@@ -22,6 +36,9 @@ struct MedicationNotificationStepView: View {
     
     /// 1つのお薬に登録できる通知の上限
     private static let maxNotificationCount = 6
+    
+    /// 通知の行の高さ(削除ボタンはこの高さの正方形)
+    private static let rowHeight: CGFloat = 64
     
     // MARK: 状態
     
@@ -48,15 +65,9 @@ struct MedicationNotificationStepView: View {
     
     var body: some View {
         
-        MedicationStepContainer(
-            title: "服用通知",
-            subtitle: "通知する名前と時刻を自由に設定できます"
-        ) {
-            
-            VStack(alignment: .leading, spacing: 24) {
-                notificationListSection
-                addButton
-            }
+        VStack(alignment: .leading, spacing: 24) {
+            notificationListSection
+            addButton
         }
         .sheet(isPresented: $showNotificationSheet) {
             notificationSheet
@@ -88,7 +99,7 @@ struct MedicationNotificationStepView: View {
             
             if draft.notifications.isEmpty {
                 
-                Text("通知は登録されていません")
+                Text("通知が登録されていません")
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.secondaryText)
                     .frame(maxWidth: .infinity)

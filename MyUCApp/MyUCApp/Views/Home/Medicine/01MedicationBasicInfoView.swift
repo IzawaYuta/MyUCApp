@@ -9,19 +9,30 @@ struct MedicationBasicInfoView: View {
     
     @Binding var draft: MedicationDraft
     
-    @State private var selectedPhoto: PhotosPickerItem?
-    
     var body: some View {
         
         MedicationStepContainer(
             title: "お薬の基本情報",
             subtitle: "お薬の画像と名前を登録します"
         ) {
-            
-            VStack(alignment: .leading, spacing: 24) {
-                imageSection
-                nameSection
-            }
+            MedicationBasicInfoFields(draft: $draft)
+        }
+    }
+}
+
+// MARK: - 入力欄(STEP 1 と詳細画面の編集で共通)
+
+struct MedicationBasicInfoFields: View {
+    
+    @Binding var draft: MedicationDraft
+    
+    @State private var selectedPhoto: PhotosPickerItem?
+    
+    var body: some View {
+        
+        VStack(alignment: .leading, spacing: 24) {
+            imageSection
+            nameSection
         }
     }
     
@@ -110,3 +121,4 @@ struct MedicationBasicInfoView: View {
         draft: .constant(MedicationDraft())
     )
 }
+

@@ -13,11 +13,22 @@ struct MedicationDoseStepView: View {
             title: "服用量・タイミング",
             subtitle: "1回に服用する量とタイミングを設定します"
         ) {
-            
-            VStack(alignment: .leading, spacing: 24) {
-                amountSection
-                timingSection
-            }
+            MedicationDoseFields(draft: $draft)
+        }
+    }
+}
+
+// MARK: - 入力欄(STEP 2 と詳細画面の編集で共通)
+
+struct MedicationDoseFields: View {
+    
+    @Binding var draft: MedicationDraft
+    
+    var body: some View {
+        
+        VStack(alignment: .leading, spacing: 24) {
+            amountSection
+            timingSection
         }
     }
     
@@ -27,13 +38,14 @@ struct MedicationDoseStepView: View {
         
         VStack(alignment: .leading, spacing: 12) {
             
-            MedicationStepSectionTitle(title: "1回の服用量", required: true)
+            MedicationStepSectionTitle(title: "1回の服用量", required: false)
             
             MedicationAmountField(
                 placeholder: "1",
                 amount: $draft.amount,
                 unit: $draft.unit,
-                units: $draft.units
+                units: $draft.units,
+                unitHorizontalPadding: 20
             )
         }
     }
@@ -44,7 +56,7 @@ struct MedicationDoseStepView: View {
         
         VStack(alignment: .leading, spacing: 12) {
             
-            MedicationStepSectionTitle(title: "服用タイミング", required: true)
+            MedicationStepSectionTitle(title: "服用タイミング", required: false)
             
             VStack(spacing: 0) {
                 

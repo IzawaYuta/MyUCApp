@@ -13,13 +13,24 @@ struct MedicationMemoStepView: View {
             title: "メモ",
             subtitle: "お薬についての補足情報を登録できます"
         ) {
+            MedicationMemoFields(draft: $draft)
+        }
+    }
+}
+
+// MARK: - 入力欄(STEP 5 と詳細画面の編集で共通)
+
+struct MedicationMemoFields: View {
+    
+    @Binding var draft: MedicationDraft
+    
+    var body: some View {
+        
+        VStack(alignment: .leading, spacing: 12) {
             
-            VStack(alignment: .leading, spacing: 12) {
-                
-                MedicationStepSectionTitle(title: "メモ", required: false)
-                
-                memoEditor
-            }
+            MedicationStepSectionTitle(title: "メモ", required: false)
+            
+            memoEditor
         }
     }
     

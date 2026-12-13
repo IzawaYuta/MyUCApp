@@ -13,24 +13,35 @@ struct MedicationStockStepView: View {
             title: "在庫管理",
             subtitle: "現在の在庫数と、残量を知らせる通知を設定します"
         ) {
+            MedicationStockFields(draft: $draft)
+        }
+    }
+}
+
+// MARK: - 入力欄(STEP 4 と詳細画面の編集で共通)
+
+struct MedicationStockFields: View {
+    
+    @Binding var draft: MedicationDraft
+    
+    var body: some View {
+        
+        VStack(alignment: .leading, spacing: 24) {
             
-            VStack(alignment: .leading, spacing: 24) {
+            Toggle(
+                "在庫管理を使用する",
+                isOn: $draft.isStockManagementEnabled
+            )
+            .tint(Theme.accent)
+            
+            if draft.isStockManagementEnabled {
                 
-                Toggle(
-                    "在庫管理を使用する",
-                    isOn: $draft.isStockManagementEnabled
-                )
-                .tint(Theme.accent)
+                stockAmountSection
                 
-                if draft.isStockManagementEnabled {
-                    
-                    stockAmountSection
-                    
-                    Divider()
-                        .overlay(Theme.line)
-                    
-                    stockNotificationSection
-                }
+                Divider()
+                    .overlay(Theme.line)
+                
+                stockNotificationSection
             }
         }
     }
@@ -41,7 +52,7 @@ struct MedicationStockStepView: View {
         
         VStack(alignment: .leading, spacing: 12) {
             
-            MedicationStepSectionTitle(title: "現在の在庫", required: true)
+            MedicationStepSectionTitle(title: "現在の在庫", required: false)
             
             MedicationAmountField(
                 placeholder: "0",
@@ -81,7 +92,7 @@ struct MedicationStockStepView: View {
         
         VStack(alignment: .leading, spacing: 12) {
             
-            MedicationStepSectionTitle(title: "通知する残量", required: true)
+            MedicationStepSectionTitle(title: "通知する残量", required: false)
             
             HStack(spacing: 12) {
                 

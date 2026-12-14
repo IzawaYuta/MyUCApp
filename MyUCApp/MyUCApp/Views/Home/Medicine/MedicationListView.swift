@@ -5,7 +5,6 @@ import SwiftUI
 
 struct MedicationListView: View {
     
-    @State private var showPickSheet = false
     @State private var showAddFlow = false
     @State private var showMedicineSaveToast: Bool = false
     @State private var showMedicineChangeToast: Bool = false
@@ -67,22 +66,10 @@ struct MedicationListView: View {
                     }
                     .accessibilityLabel("お薬を追加")
                 }
-                
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        showPickSheet = true
-                    } label: {
-                        Image(systemName: "checkmark.circle")
-                            .foregroundStyle(Theme.accent)
-                    }
-                    .accessibilityLabel("服用するお薬を選択")
-                }
-            }
-            .sheet(isPresented: $showPickSheet) {
-                MedicationPickSheet(medications: medications)
             }
             .sheet(isPresented: $showAddFlow) {
                 MedicationAddFlowView(onSave: saveMedication)
+                    .interactiveDismissDisabled(true) //スワイプして閉じる無効化
             }
         }
         .toast(isPresented: $showMedicineSaveToast, systemImage: "checkmark.circle.fill", message: "お薬を登録しました", color: .green)

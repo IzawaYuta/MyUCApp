@@ -156,23 +156,11 @@ struct MedicationDetailView: View {
             .frame(maxWidth: .infinity)
             .chipBackground(cornerRadius: 18)
             
-            VStack(alignment: .leading, spacing: 8) {
-                
-                Text(draft.name)
-                    .font(.system(size: 21, weight: .bold))
-                    .foregroundStyle(Theme.primaryText)
-                
-                if draft.isStockManagementEnabled {
-                    
-                    Text("あと\(stockText(draft.stockAmount))")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Theme.accentDark)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(Theme.accentSoft, in: Capsule())
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(draft.name)
+                .font(.system(size: 21, weight: .bold))
+                .foregroundStyle(Theme.primaryText)
+                .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity, alignment: .center)
         }
     }
     
@@ -197,10 +185,23 @@ struct MedicationDetailView: View {
                 
                 detailRow(
                     title: "服用タイミング",
-                    value: draft.timing.title
+                    value: timingText
                 )
             }
         }
+    }
+    
+    /// 「その他」のときは、入力された文字を表示する
+    private var timingText: String {
+        
+        let customTiming = draft.customTiming
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        
+        if draft.timing == .other, !customTiming.isEmpty {
+            return customTiming
+        }
+        
+        return draft.timing.title
     }
     
     // MARK: - 服用通知
@@ -250,15 +251,7 @@ struct MedicationDetailView: View {
                 
             } else {
                 
-                detailRow(
-                    title: "在庫管理",
-                    value: onOffText(draft.isStockManagementEnabled),
-                    isEnabled: draft.isStockManagementEnabled
-                )
-                
                 if draft.isStockManagementEnabled {
-                    
-                    detailDivider
                     
                     detailRow(
                         title: "現在の在庫",
@@ -282,6 +275,13 @@ struct MedicationDetailView: View {
                             value: stockText(draft.stockAlertAmount)
                         )
                     }
+                } else {
+                    
+                    detailRow(
+                        title: "在庫管理",
+                        value: "未設定",
+                        isEnabled: false
+                    )
                 }
             }
         }
@@ -387,7 +387,7 @@ struct MedicationDetailView: View {
     }
     
     private func onOffText(_ isOn: Bool) -> String {
-        isOn ? "ON" : "OFF"
+        isOn ? "ON" : "未設定"
     }
     
     private func stockText(_ amount: Double) -> String {

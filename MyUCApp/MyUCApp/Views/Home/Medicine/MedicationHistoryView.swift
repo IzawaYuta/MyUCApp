@@ -45,9 +45,9 @@ private struct SummaryCard: View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("今日の服用")
-                    .font(.system(size: 18, weight: .bold))
+                    .font(.system(size: 13, weight: .bold))
                 Text("\(HomeFormatters.monthDay.string(from: date)) \(HomeFormatters.weekday.string(from: date))")
-                    .font(.system(size: 12))
+                    .font(.system(size: 15))
                     .foregroundStyle(Theme.secondaryText)
             }
             Spacer()

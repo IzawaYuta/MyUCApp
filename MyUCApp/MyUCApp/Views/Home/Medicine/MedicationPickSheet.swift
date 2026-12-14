@@ -5,7 +5,7 @@ import SwiftUI
 
 struct MedicationPickActions {
     var close: () -> Void = {}
-    var confirm: (Set<UUID>) -> Void = { _ in }
+    var confirm: ([UUID: Double]) -> Void = { _ in }
 }
 
 // MARK: - 飲んだお薬を選ぶシート
@@ -19,6 +19,7 @@ struct MedicationPickSheet: View {
     
     let medications: [Medication]
     @State private var selection: Set<UUID>
+    @State private var amounts: [UUID: Double]      // お薬ごとの服用量(初期値は登録された値)
     var actions: MedicationPickActions
     
     /// 初期値は、ダミーの薬A・薬Bを選んだ状態（2つ選択）
@@ -29,6 +30,12 @@ struct MedicationPickSheet: View {
     ) {
         self.medications = medications
         _selection = State(initialValue: selection ?? Set(medications.prefix(2).map(\.id)))
+        _amounts = State(
+            initialValue: Dictionary(
+                medications.map { ($0.id, $0.dose.amount) },
+                uniquingKeysWith: { first, _ in first }
+            )
+        )
         self.actions = actions
     }
     
@@ -41,7 +48,8 @@ struct MedicationPickSheet: View {
                     ForEach(medications.filter(\.isActive)) { medication in
                         MedicationPickRow(
                             medication: medication,
-                            isSelected: selection.contains(medication.id)
+                            isSelected: selection.contains(medication.id),
+                            amount: amountBinding(for: medication)
                         ) {
                             toggle(medication.id)
                         }
@@ -50,6 +58,7 @@ struct MedicationPickSheet: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("使用中のお薬")
             }
+            .scrollDismissesKeyboard(.interactively)
             
             confirmButton
         }
@@ -94,7 +103,7 @@ struct MedicationPickSheet: View {
     private var confirmButton: some View {
         let count = selection.count
         return Button {
-            actions.confirm(selection)
+            actions.confirm(selectedAmounts)
             dismiss()
         } label: {
             Text(count > 0 ? "確定（\(count)）" : "確定")
@@ -106,6 +115,20 @@ struct MedicationPickSheet: View {
         }
         .buttonStyle(.plain)
         .disabled(count == 0)
+    }
+    
+    // MARK: 服用量
+    
+    /// 選んだお薬だけの服用量
+    private var selectedAmounts: [UUID: Double] {
+        amounts.filter { selection.contains($0.key) }
+    }
+    
+    private func amountBinding(for medication: Medication) -> Binding<Double> {
+        Binding(
+            get: { amounts[medication.id] ?? medication.dose.amount },
+            set: { amounts[medication.id] = $0 }
+        )
     }
     
     // MARK: 選択の切り替え
@@ -124,9 +147,29 @@ struct MedicationPickSheet: View {
 private struct MedicationPickRow: View {
     let medication: Medication
     let isSelected: Bool
+    @Binding var amount: Double
     let action: () -> Void
     
     var body: some View {
+        HStack(spacing: 12) {
+            toggleButton
+            doseField
+        }
+        .padding(.horizontal, 14)
+        .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+        .background(
+            isSelected ? Color(hex: 0xF4FAF8) : Theme.chipGray,
+            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(isSelected ? Theme.accent : Color.clear, lineWidth: 2)
+        )
+    }
+    
+    // MARK: チェックボックス・名前(タップで選択を切り替え)
+    
+    private var toggleButton: some View {
         Button(action: action) {
             HStack(spacing: 12) {
                 checkbox
@@ -139,35 +182,41 @@ private struct MedicationPickRow: View {
                     .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(alignment: .center, spacing: 8) {
-                        Text(medication.name)
-                            .lineLimit(1)
-                            .font(.system(size: 17, weight: .bold))
-                            .foregroundStyle(Theme.primaryText)
-                        Text(medication.dose.text)
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(Theme.accentDark)
-                    }
+                    Text(medication.name)
+                        .lineLimit(1)
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(Theme.primaryText)
                     Text(medication.timing.title)
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.secondaryText)
                 }
+                
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-            .background(
-                isSelected ? Color(hex: 0xF4FAF8) : Theme.chipGray,
-                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(isSelected ? Theme.accent : Color.clear, lineWidth: 2)
-            )
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(medication.name) \(medication.dose.text)")
+        .accessibilityLabel("\(medication.name) \(Dose(amount: amount, unit: medication.dose.unit).text)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+    
+    // MARK: 服用量(値は変えられる・単位は固定)
+    
+    private var doseField: some View {
+        HStack(spacing: 6) {
+            TextField("1", value: $amount, format: .number)
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(Theme.accentDark)
+                .frame(width: 56, height: 36)
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            
+            Text(medication.dose.unit)
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(Theme.accentDark)
+                .fixedSize()
+        }
     }
     
     private var checkbox: some View {

@@ -12,7 +12,7 @@ struct MainTabView: View {
                     Image(systemName: "apple.logo")
                 }
                 .tag(0)
-            MedicationAddFlowView()
+            MedicationListView()
                 .tabItem {
                     Image(systemName: "pill")
                 }

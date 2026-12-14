@@ -117,8 +117,14 @@ struct MedicationBasicInfoFields: View {
 // MARK: - Preview
 
 #Preview("STEP 1 - 基本情報") {
-    MedicationBasicInfoView(
-        draft: .constant(MedicationDraft())
-    )
+    MedicationBasicInfoPreview()
 }
 
+private struct MedicationBasicInfoPreview: View {
+    
+    @State private var draft = MedicationDraft()
+    
+    var body: some View {
+        MedicationBasicInfoView(draft: $draft)
+    }
+}

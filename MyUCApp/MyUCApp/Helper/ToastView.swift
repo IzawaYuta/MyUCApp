@@ -20,7 +20,7 @@ struct ToastView: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
-        .background(Capsule().fill(Color.black.opacity(0.75)))
+        .background(Capsule().fill(Color.black.opacity(1)))
         .overlay(
             Capsule()
                 .strokeBorder(color.opacity(0.6), lineWidth: 1)
@@ -95,11 +95,13 @@ private struct ToastPreview: View {
             Button("成功のトースト") { showSuccess = true }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        /// 使い方
         .toast(
             isPresented: $showSuccess,
             systemImage: "checkmark.circle.fill",
             message: "記録しました",
-            color: .green
+            color: .green,
+            duration: 3.0
         )
     }
 }

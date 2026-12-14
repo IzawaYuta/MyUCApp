@@ -7,6 +7,8 @@ struct MedicationListView: View {
     
     @State private var showPickSheet = false
     @State private var showAddFlow = false
+    @State private var showMedicineSaveToast: Bool = false
+    @State private var showMedicineChangeToast: Bool = false
     
     @State private var medications: [Medication]
     
@@ -83,6 +85,8 @@ struct MedicationListView: View {
                 MedicationAddFlowView(onSave: saveMedication)
             }
         }
+        .toast(isPresented: $showMedicineSaveToast, systemImage: "checkmark.circle.fill", message: "お薬を登録しました", color: .green)
+        .toast(isPresented: $showMedicineChangeToast, systemImage: "checkmark.circle.fill", message: "変更を保存しました", color: .green, duration: 1.5)
     }
     
     // MARK: - お薬の更新
@@ -91,8 +95,10 @@ struct MedicationListView: View {
         
         if let index = medications.firstIndex(where: { $0.id == medication.id }) {
             medications[index] = medication
+            showMedicineChangeToast = true
         } else {
             medications.append(medication)
+            showMedicineSaveToast = true
         }
     }
     

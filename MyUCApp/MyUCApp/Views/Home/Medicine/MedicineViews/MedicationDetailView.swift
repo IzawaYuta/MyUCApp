@@ -397,34 +397,35 @@ struct MedicationDetailView: View {
 
 // MARK: - Preview
 
+private func makePreviewMedication() -> Medication {
+    
+    let tablet = MedicationUnit(name: "錠")
+    
+    let medication = Medication(
+        name: "薬A",
+        doseAmount: 2,
+        doseUnit: tablet,
+        timing: .afterMeal
+    )
+    
+    medication.reminders = [
+        MedicationReminder(title: "朝の服薬", hour: 8, minute: 0),
+        MedicationReminder(title: "夜の服薬", hour: 20, minute: 0)
+    ]
+    
+    medication.isStockManagementEnabled = true
+    medication.stockAmount = 30
+    medication.stockUnit = tablet
+    medication.isStockAlertEnabled = true
+    medication.stockAlertAmount = 10
+    
+    medication.memo = "食後に水またはぬるま湯で服用する"
+    
+    return medication
+}
+
 #Preview("お薬詳細") {
     NavigationStack {
-        MedicationDetailView(
-            medication: Medication(
-                name: "薬A",
-                dose: Dose(amount: 2, unit: "錠"),
-                timing: .afterMeal,
-                notifications: [
-                    MedicationNotification(
-                        title: "朝の服薬",
-                        time: Calendar.current.date(
-                            from: DateComponents(hour: 8, minute: 0)
-                        ) ?? Date()
-                    ),
-                    MedicationNotification(
-                        title: "夜の服薬",
-                        time: Calendar.current.date(
-                            from: DateComponents(hour: 20, minute: 0)
-                        ) ?? Date()
-                    )
-                ],
-                isStockManagementEnabled: true,
-                stockAmount: 30,
-                stockUnit: "錠",
-                stockAlertAmount: 10,
-                isStockNotificationEnabled: true,
-                memo: "食後に水またはぬるま湯で服用する"
-            )
-        )
+        MedicationDetailView(medication: makePreviewMedication())
     }
 }

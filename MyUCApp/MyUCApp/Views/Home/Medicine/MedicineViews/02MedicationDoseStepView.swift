@@ -1,5 +1,6 @@
 
 import SwiftUI
+import SwiftData
 
 // MARK: - STEP 2 服用量・タイミング
 
@@ -42,9 +43,8 @@ struct MedicationDoseFields: View {
             
             MedicationAmountField(
                 placeholder: "1",
-                amount: $draft.amount,
-                unit: $draft.unit,
-                units: $draft.units,
+                amount: $draft.doseAmount,
+                unitID: $draft.doseUnitID,
                 unitHorizontalPadding: 20
             )
         }
@@ -121,6 +121,7 @@ struct MedicationDoseFields: View {
 
 #Preview("STEP 2 - 服用量・タイミング") {
     MedicationDosePreview()
+        .modelContainer(makeUnitPreviewContainer())
 }
 
 private struct MedicationDosePreview: View {

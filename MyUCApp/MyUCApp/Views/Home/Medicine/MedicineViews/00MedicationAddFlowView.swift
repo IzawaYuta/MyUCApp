@@ -1,67 +1,19 @@
 
 import SwiftUI
-import UIKit
-
-// MARK: - お薬入力データ
-
-struct MedicationDraft {
-    
-    var image: UIImage? = nil
-    var name: String = ""
-    
-    var amount: Double = 1
-    var unit: String = "錠"
-    var units: [String] = ["錠", "包", "個", "ml", "mg", "g", "滴"] {
-        didSet { syncSelectedUnits(from: oldValue) }
-    }
-    var timing: MedicationTiming = .afterMeal
-    var customTiming: String = ""
-    
-    var notifications: [MedicationNotification] = []
-    
-    var isStockManagementEnabled: Bool = false
-    var stockAmount: Double = 0
-    var stockUnit: String = "錠"
-    var stockAlertAmount: Double = 0
-    var isStockNotificationEnabled: Bool = false
-    
-    var memo: String = ""
-    
-    /// 単位の一覧が変わったとき、選ばれている単位を合わせる
-    private mutating func syncSelectedUnits(from oldUnits: [String]) {
-        
-        // 名前の変更: 同じ位置の単位が書き換わったら、選ばれている単位も新しい名前にする
-        if oldUnits.count == units.count {
-            for (oldUnit, newUnit) in zip(oldUnits, units) where oldUnit != newUnit {
-                if unit == oldUnit { unit = newUnit }
-                if stockUnit == oldUnit { stockUnit = newUnit }
-            }
-        }
-        
-        // 削除: 選ばれていた単位が一覧になければ、先頭の単位に切り替える
-        guard let firstUnit = units.first else { return }
-        
-        if !units.contains(unit) { unit = firstUnit }
-        if !units.contains(stockUnit) { stockUnit = firstUnit }
-    }
-}
-
-// MARK: - 服用通知
-
-struct MedicationNotification: Identifiable, Hashable {
-    var id = UUID()
-    var title: String
-    var time: Date
-}
+import SwiftData
 
 // MARK: - お薬追加フロー
 
 struct MedicationAddFlowView: View {
     
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    
+    @Query(sort: \MedicationUnit.sortOrder) private var units: [MedicationUnit]
     
     @State private var draft = MedicationDraft()
     @State private var currentStep = 0
+    @State private var saveErrorMessage: String?
     
     private let stepTitles = [
         "お薬の基本情報",
@@ -71,7 +23,8 @@ struct MedicationAddFlowView: View {
         "メモ"
     ]
     
-    var onSave: (Medication) -> Void = { _ in }
+    /// 登録したあとに呼ぶ(保存は、この画面の中で済ませています)
+    var onSave: () -> Void = {}
     
     // MARK: 状態
     
@@ -89,7 +42,8 @@ struct MedicationAddFlowView: View {
             return isBlank(draft.name)
             
         case 1:
-            return draft.timing == .other && isBlank(draft.customTiming)
+            return draft.doseAmount <= 0
+            || (draft.timing == .other && isBlank(draft.customTiming))
             
         default:
             return false
@@ -98,6 +52,13 @@ struct MedicationAddFlowView: View {
     
     private func isBlank(_ text: String) -> Bool {
         text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+    
+    private var isShowingSaveError: Binding<Bool> {
+        Binding(
+            get: { saveErrorMessage != nil },
+            set: { if !$0 { saveErrorMessage = nil } }
+        )
     }
     
     // MARK: Body
@@ -125,6 +86,11 @@ struct MedicationAddFlowView: View {
                     }
                     .foregroundStyle(Theme.accent)
                 }
+            }
+            .alert("登録できません", isPresented: isShowingSaveError) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(saveErrorMessage ?? "")
             }
         }
     }
@@ -202,7 +168,7 @@ struct MedicationAddFlowView: View {
         }
     }
     
-    // MARK: - 次のSTEPへ
+    // MARK: - 次のSTEPへ・登録
     
     private func nextStep() {
         
@@ -211,7 +177,28 @@ struct MedicationAddFlowView: View {
             return
         }
         
-        onSave(Medication(draft: draft))
+        save()
+    }
+    
+    private func save() {
+        
+        var draft = draft
+        
+        // 単位を選んでいない場合は、ピッカーに表示されている先頭の単位にする
+        if draft.doseUnitID == nil { draft.doseUnitID = units.first?.id }
+        if draft.stockUnitID == nil { draft.stockUnitID = units.first?.id }
+        
+        // 書き込む前に確認する(問題があるお薬を、保存先に入れないため)
+        if let error = draft.validationErrors.first {
+            saveErrorMessage = error.message
+            return
+        }
+        
+        let medication = Medication(name: draft.name)
+        draft.apply(to: medication, in: modelContext)
+        modelContext.insert(medication)
+        
+        onSave()
         dismiss()
     }
 }
@@ -220,4 +207,5 @@ struct MedicationAddFlowView: View {
 
 #Preview("お薬追加フロー") {
     MedicationAddFlowView()
+        .modelContainer(makeUnitPreviewContainer())
 }

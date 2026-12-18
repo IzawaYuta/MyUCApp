@@ -1,17 +1,31 @@
 
 import SwiftUI
+import SwiftData
 
 // MARK: - 単位選択メニュー
 
+/// 全お薬で共通の単位の一覧(MedicationUnit)から、単位を選びます。
+/// 選んだ単位は id で持ちます(単位が削除されても、画面が壊れないようにするため)。
 struct MedicationUnitPicker: View {
     
-    @Binding var selectedUnit: String
-    @Binding var units: [String]
+    @Binding var selectedUnitID: UUID?
     
     /// 単位の背景の左右の余白
     var horizontalPadding: CGFloat = 12
     
+    @Query(sort: \MedicationUnit.sortOrder) private var units: [MedicationUnit]
+    
     @State private var showUnitSheet = false
+    
+    init(selectedUnitID: Binding<UUID?>, horizontalPadding: CGFloat = 12) {
+        _selectedUnitID = selectedUnitID
+        self.horizontalPadding = horizontalPadding
+    }
+    
+    /// 選ばれている単位。見つからないとき(削除された場合など)は、先頭の単位にする
+    private var selectedUnit: MedicationUnit? {
+        units.first { $0.id == selectedUnitID } ?? units.first
+    }
     
     var body: some View {
         
@@ -21,10 +35,7 @@ struct MedicationUnitPicker: View {
             menuLabel
         }
         .sheet(isPresented: $showUnitSheet) {
-            MedicationUnitEditView(
-                units: $units,
-                selectedUnit: $selectedUnit
-            )
+            MedicationUnitEditView(selectedUnitID: $selectedUnitID)
         }
     }
     
@@ -33,16 +44,16 @@ struct MedicationUnitPicker: View {
     @ViewBuilder
     private var menuItems: some View {
         
-        ForEach(units, id: \.self) { unit in
+        ForEach(units) { unit in
             
             Button {
-                selectedUnit = unit
+                selectedUnitID = unit.id
             } label: {
                 
-                if selectedUnit == unit {
-                    Label(unit, systemImage: "checkmark")
+                if unit.id == selectedUnit?.id {
+                    Label(unit.name, systemImage: "checkmark")
                 } else {
-                    Text(unit)
+                    Text(unit.name)
                 }
             }
         }
@@ -62,7 +73,7 @@ struct MedicationUnitPicker: View {
         
         HStack(spacing: 6) {
             
-            Text(selectedUnit)
+            Text(selectedUnit?.name ?? "")
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(Theme.primaryText)
             
@@ -82,9 +93,11 @@ struct MedicationUnitPicker: View {
 struct MedicationUnitEditView: View {
     
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
     
-    @Binding var units: [String]
-    @Binding var selectedUnit: String
+    @Binding var selectedUnitID: UUID?
+    
+    @Query(sort: \MedicationUnit.sortOrder) private var units: [MedicationUnit]
     
     @State private var newUnit = ""
     
@@ -93,7 +106,8 @@ struct MedicationUnitEditView: View {
     }
     
     private var canAdd: Bool {
-        !trimmedNewUnit.isEmpty && !units.contains(trimmedNewUnit)
+        !trimmedNewUnit.isEmpty
+        && !units.contains { $0.name == trimmedNewUnit }
     }
     
     var body: some View {
@@ -163,7 +177,7 @@ struct MedicationUnitEditView: View {
             
             VStack(spacing: 10) {
                 
-                ForEach(units, id: \.self) { unit in
+                ForEach(units) { unit in
                     unitRow(unit)
                 }
             }
@@ -172,12 +186,15 @@ struct MedicationUnitEditView: View {
         }
     }
     
-    private func unitRow(_ unit: String) -> some View {
+    private func unitRow(_ unit: MedicationUnit) -> some View {
         
         HStack(spacing: 12) {
             
-            MedicationUnitNameField(unit: unit, units: units) { newUnit in
-                renameUnit(from: unit, to: newUnit)
+            MedicationUnitNameField(
+                unit: unit.name,
+                units: units.map(\.name)
+            ) { newName in
+                unit.name = newName
             }
             
             Button(role: .destructive) {
@@ -202,34 +219,33 @@ struct MedicationUnitEditView: View {
         
         guard canAdd else { return }
         
-        units.append(trimmedNewUnit)
-        selectedUnit = trimmedNewUnit
+        let nextSortOrder = (units.map(\.sortOrder).max() ?? -1) + 1
+        let unit = MedicationUnit(name: trimmedNewUnit, sortOrder: nextSortOrder)
+        
+        modelContext.insert(unit)
+        selectedUnitID = unit.id
         newUnit = ""
-    }
-    
-    // MARK: - 名前の変更
-    
-    private func renameUnit(from oldUnit: String, to newUnit: String) {
-        
-        guard let index = units.firstIndex(of: oldUnit) else { return }
-        
-        if selectedUnit == oldUnit {
-            selectedUnit = newUnit
-        }
-        
-        units[index] = newUnit
     }
     
     // MARK: - 削除
     
-    private func deleteUnit(_ unit: String) {
+    /// 使っているお薬の単位は、残った単位の先頭に置き換わる。最後の1つは削除できない。
+    private func deleteUnit(_ unit: MedicationUnit) {
         
         guard units.count > 1 else { return }
         
-        units.removeAll { $0 == unit }
+        // 削除したあとの unit には触れないので、先に id を取り出しておく
+        let deletedID = unit.id
+        let replacementID = units.first { $0.id != deletedID }?.id
         
-        if selectedUnit == unit {
-            selectedUnit = units.first ?? ""
+        do {
+            try modelContext.deleteMedicationUnit(unit)
+        } catch {
+            return
+        }
+        
+        if selectedUnitID == deletedID {
+            selectedUnitID = replacementID
         }
     }
 }
@@ -294,19 +310,31 @@ private struct MedicationUnitNameField: View {
 
 // MARK: - Preview
 
-#Preview("単位編集") {
-    MedicationUnitEditPreview()
+#Preview("単位ピッカー") {
+    MedicationUnitPickerPreview()
+        .modelContainer(makeUnitPreviewContainer())
 }
 
-private struct MedicationUnitEditPreview: View {
+func makeUnitPreviewContainer() -> ModelContainer {
     
-    @State private var units = ["錠", "包", "個", "ml", "mg", "g", "滴"]
-    @State private var selectedUnit = "錠"
+    let container = try! ModelContainer(
+        for: Medication.self, MedicationUnit.self, MedicationReminder.self,
+        configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+    )
+    
+    for (index, name) in MedicationUnit.defaultNames.enumerated() {
+        container.mainContext.insert(MedicationUnit(name: name, sortOrder: index))
+    }
+    
+    return container
+}
+
+private struct MedicationUnitPickerPreview: View {
+    
+    @State private var selectedUnitID: UUID?
     
     var body: some View {
-        MedicationUnitEditView(
-            units: $units,
-            selectedUnit: $selectedUnit
-        )
+        MedicationUnitPicker(selectedUnitID: $selectedUnitID)
+            .padding()
     }
 }

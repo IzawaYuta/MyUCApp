@@ -28,7 +28,7 @@ struct MedicationNotificationFields: View {
     @State private var notificationTitle = ""
     @State private var notificationTime = MedicationNotificationFields.defaultTime
     @State private var editingNotificationID: UUID?
-    @State private var notificationToDelete: MedicationNotification?
+    @State private var notificationToDelete: MedicationReminderDraft?
     
     private static let defaultTime = Calendar.current.date(
         from: DateComponents(hour: 8, minute: 0)
@@ -51,7 +51,7 @@ struct MedicationNotificationFields: View {
     }
     
     private var isLimitReached: Bool {
-        draft.notifications.count >= Self.maxNotificationCount
+        draft.reminders.count >= Self.maxNotificationCount
     }
     
     private var isShowingDeleteAlert: Binding<Bool> {
@@ -81,7 +81,7 @@ struct MedicationNotificationFields: View {
             Button("キャンセル", role: .cancel) {}
             
             Button("削除", role: .destructive) {
-                draft.notifications.removeAll { $0.id == notification.id }
+                draft.reminders.removeAll { $0.id == notification.id }
             }
             
         } message: { notification in
@@ -97,7 +97,7 @@ struct MedicationNotificationFields: View {
             
             MedicationStepSectionTitle(title: "通知一覧", required: false)
             
-            if draft.notifications.isEmpty {
+            if draft.reminders.isEmpty {
                 
                 Text("通知が登録されていません")
                     .font(.system(size: 13))
@@ -108,14 +108,14 @@ struct MedicationNotificationFields: View {
                 
             } else {
                 
-                ForEach(draft.notifications) { notification in
+                ForEach(draft.reminders) { notification in
                     notificationRow(notification)
                 }
             }
         }
     }
     
-    private func notificationRow(_ notification: MedicationNotification) -> some View {
+    private func notificationRow(_ notification: MedicationReminderDraft) -> some View {
         
         HStack(spacing: 12) {
             
@@ -271,7 +271,7 @@ struct MedicationNotificationFields: View {
         showNotificationSheet = true
     }
     
-    private func presentEditSheet(for notification: MedicationNotification) {
+    private func presentEditSheet(for notification: MedicationReminderDraft) {
         editingNotificationID = notification.id
         notificationTitle = notification.title
         notificationTime = notification.time
@@ -285,15 +285,15 @@ struct MedicationNotificationFields: View {
         guard !trimmedTitle.isEmpty else { return }
         
         if let id = editingNotificationID,
-           let index = draft.notifications.firstIndex(where: { $0.id == id }) {
+           let index = draft.reminders.firstIndex(where: { $0.id == id }) {
             
-            draft.notifications[index].title = trimmedTitle
-            draft.notifications[index].time = notificationTime
+            draft.reminders[index].title = trimmedTitle
+            draft.reminders[index].time = notificationTime
             
         } else {
             
-            draft.notifications.append(
-                MedicationNotification(
+            draft.reminders.append(
+                MedicationReminderDraft(
                     title: trimmedTitle,
                     time: notificationTime
                 )
@@ -313,20 +313,20 @@ struct MedicationNotificationFields: View {
 private struct MedicationNotificationPreview: View {
     
     @State private var draft = MedicationDraft(
-        notifications: [
-            MedicationNotification(
+        reminders: [
+            MedicationReminderDraft(
                 title: "朝の服薬",
                 time: Calendar.current.date(
                     from: DateComponents(hour: 8, minute: 0)
                 )!
             ),
-            MedicationNotification(
+            MedicationReminderDraft(
                 title: "昼の服薬",
                 time: Calendar.current.date(
                     from: DateComponents(hour: 12, minute: 30)
                 )!
             ),
-            MedicationNotification(
+            MedicationReminderDraft(
                 title: "夜の服薬",
                 time: Calendar.current.date(
                     from: DateComponents(hour: 20, minute: 0)

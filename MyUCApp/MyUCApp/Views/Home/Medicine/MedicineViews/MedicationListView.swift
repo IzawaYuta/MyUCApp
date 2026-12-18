@@ -1,5 +1,6 @@
 
 import SwiftUI
+import SwiftData
 
 // MARK: - お薬一覧画面
 
@@ -9,11 +10,7 @@ struct MedicationListView: View {
     @State private var showMedicineSaveToast: Bool = false
     @State private var showMedicineChangeToast: Bool = false
     
-    @State private var medications: [Medication]
-    
-    init(medications: [Medication] = Medication.activeSamples) {
-        _medications = State(initialValue: medications)
-    }
+    @Query(sort: \Medication.createdAt) private var medications: [Medication]
     
     var body: some View {
         
@@ -29,7 +26,7 @@ struct MedicationListView: View {
                         NavigationLink {
                             MedicationDetailView(
                                 medication: medication,
-                                onSave: saveMedication
+                                onSave: { showMedicineChangeToast = true }
                             )
                         } label: {
                             MedicationListRow(medication: medication)
@@ -67,37 +64,17 @@ struct MedicationListView: View {
                     .accessibilityLabel("お薬を追加")
                 }
             }
-            .sheet(isPresented: $showAddFlow) {
-                MedicationAddFlowView(onSave: saveMedication)
-                    .interactiveDismissDisabled(true) //スワイプして閉じる無効化
-            }
+            MedicationAddFlowView(onSave: {  showMedicineSaveToast = true })
+                .interactiveDismissDisabled(true) //スワイプして閉じる無効化
         }
         .toast(isPresented: $showMedicineSaveToast, systemImage: "checkmark.circle.fill", message: "お薬を登録しました", color: .green)
         .toast(isPresented: $showMedicineChangeToast, systemImage: "checkmark.circle.fill", message: "変更を保存しました", color: .green, duration: 1.5)
     }
     
-    // MARK: - お薬の更新
-    
-    private func saveMedication(_ medication: Medication) {
-        
-        if let index = medications.firstIndex(where: { $0.id == medication.id }) {
-            medications[index] = medication
-            showMedicineChangeToast = true
-        } else {
-            medications.append(medication)
-            showMedicineSaveToast = true
-        }
-    }
-    
     // MARK: - 使用状態の切り替え
     
-    private func toggleActive(_ id: UUID) {
-        
-        guard let index = medications.firstIndex(
-            where: { $0.id == id }
-        ) else { return }
-        
-        medications[index].isActive.toggle()
+    private func toggleActive(_ medication: Medication) {
+        medication.isActive.toggle()
     }
 }
 
@@ -129,7 +106,7 @@ private struct MedicationListRow: View {
                 
                 HStack(spacing: 7) {
                     
-                    Text(medication.dose.text)
+                    Text(medication.doseText)
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Theme.accentDark)
                     
@@ -156,13 +133,43 @@ private struct MedicationListRow: View {
 }
 
 #Preview("ダミーデータあり") {
-    MedicationListView(
-        medications: Medication.activeSamples
-    )
+    MedicationListView()
+        .modelContainer(makeListPreviewContainer(withSamples: true))
 }
 
 #Preview("ダミーデータなし") {
-    MedicationListView(
-        medications: []
-    )
+    MedicationListView()
+        .modelContainer(makeListPreviewContainer(withSamples: false))
 }
+
+func makeListPreviewContainer(withSamples: Bool) -> ModelContainer {
+    
+    let container = makeUnitPreviewContainer()
+    guard withSamples else { return container }
+    
+    let context = container.mainContext
+    let units = (try? context.fetch(
+        FetchDescriptor<MedicationUnit>(sortBy: [SortDescriptor(\.sortOrder)])
+    )) ?? []
+    
+    // (名前, 単位の位置, タイミング)
+    let samples: [(String, Int, MedicationTiming)] = [
+        ("薬Aああああああああああああ", 0, .afterMeal),
+        ("薬B", 1, .afterWakingUp),
+        ("薬C", 0, .beforeBed),
+        ("薬D", 0, .asNeeded)
+    ]
+    
+    for (name, unitIndex, timing) in samples {
+        let medication = Medication(
+            name: name,
+            doseUnit: units[unitIndex],
+            timing: timing
+        )
+        medication.stockUnit = units[0]
+        context.insert(medication)
+    }
+    
+    return container
+}
+

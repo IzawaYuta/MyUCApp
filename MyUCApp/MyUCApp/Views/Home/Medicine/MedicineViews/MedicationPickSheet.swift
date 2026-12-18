@@ -1,5 +1,6 @@
 
 import SwiftUI
+import SwiftData
 
 // MARK: - ボタンを押したときの処理（今は空。後で記録の保存や閉じる処理をつなぐ）
 
@@ -17,25 +18,19 @@ struct MedicationPickSheet: View {
     
     @Environment(\.dismiss) private var dismiss
     
-    let medications: [Medication]
+    /// 使用中のお薬だけ(登録順)
+    @Query(filter: #Predicate<Medication> { $0.isActive }, sort: \Medication.createdAt)
+    private var medications: [Medication]
+    
     @State private var selection: Set<UUID>
-    @State private var amounts: [UUID: Double]      // お薬ごとの服用量(初期値は登録された値)
+    @State private var amounts: [UUID: Double] = [:]    // 変えた服用量だけ入る(変えていなければ、登録された値)
     var actions: MedicationPickActions
     
-    /// 初期値は、ダミーの薬A・薬Bを選んだ状態（2つ選択）
     init(
-        medications: [Medication] = Medication.activeSamples,
-        selection: Set<UUID>? = nil,
+        selection: Set<UUID> = [],
         actions: MedicationPickActions = MedicationPickActions()
     ) {
-        self.medications = medications
-        _selection = State(initialValue: selection ?? Set(medications.prefix(2).map(\.id)))
-        _amounts = State(
-            initialValue: Dictionary(
-                medications.map { ($0.id, $0.dose.amount) },
-                uniquingKeysWith: { first, _ in first }
-            )
-        )
+        _selection = State(initialValue: selection)
         self.actions = actions
     }
     
@@ -45,7 +40,7 @@ struct MedicationPickSheet: View {
             
             ScrollView {
                 VStack(spacing: 8) {
-                    ForEach(medications.filter(\.isActive)) { medication in
+                    ForEach(medications) { medication in
                         MedicationPickRow(
                             medication: medication,
                             isSelected: selection.contains(medication.id),
@@ -119,14 +114,19 @@ struct MedicationPickSheet: View {
     
     // MARK: 服用量
     
-    /// 選んだお薬だけの服用量
+    /// 選んだお薬の服用量(変えていなければ、登録された値)
     private var selectedAmounts: [UUID: Double] {
-        amounts.filter { selection.contains($0.key) }
+        Dictionary(
+            medications
+                .filter { selection.contains($0.id) }
+                .map { ($0.id, amounts[$0.id] ?? $0.doseAmount) },
+            uniquingKeysWith: { first, _ in first }
+        )
     }
     
     private func amountBinding(for medication: Medication) -> Binding<Double> {
         Binding(
-            get: { amounts[medication.id] ?? medication.dose.amount },
+            get: { amounts[medication.id] ?? medication.doseAmount },
             set: { amounts[medication.id] = $0 }
         )
     }
@@ -196,7 +196,7 @@ private struct MedicationPickRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(medication.name) \(Dose(amount: amount, unit: medication.dose.unit).text)")
+        .accessibilityLabel("\(medication.name) \(Medication.doseText(amount: amount, unitName: unitName))")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
     
@@ -212,11 +212,15 @@ private struct MedicationPickRow: View {
                 .frame(width: 56, height: 36)
                 .background(Theme.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             
-            Text(medication.dose.unit)
+            Text(unitName)
                 .font(.system(size: 15, weight: .bold))
                 .foregroundStyle(Theme.accentDark)
                 .fixedSize()
         }
+    }
+    
+    private var unitName: String {
+        medication.doseUnit?.name ?? ""
     }
     
     private var checkbox: some View {
@@ -243,5 +247,7 @@ struct MedicationPickSheet_Previews: PreviewProvider {
             .sheet(isPresented: .constant(true)) {
                 MedicationPickSheet()
             }
+            .modelContainer(makeListPreviewContainer(withSamples: true))
     }
 }
+

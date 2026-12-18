@@ -1,5 +1,6 @@
 
 import SwiftUI
+import SwiftData
 
 // MARK: - お薬登録 STEP 共通レイアウト
 
@@ -119,8 +120,7 @@ struct MedicationAmountField: View {
     
     let placeholder: String
     @Binding var amount: Double
-    @Binding var unit: String
-    @Binding var units: [String]
+    @Binding var unitID: UUID?
     var unitHorizontalPadding: CGFloat = 20
     
     var body: some View {
@@ -131,8 +131,7 @@ struct MedicationAmountField: View {
             )
             
             MedicationUnitPicker(
-                selectedUnit: $unit,
-                units: $units,
+                selectedUnitID: $unitID,
                 horizontalPadding: unitHorizontalPadding
             )
             .frame(height: 56)
@@ -298,13 +297,13 @@ extension View {
 
 #Preview("共通部品") {
     MedicationComponentsPreview()
+        .modelContainer(makeUnitPreviewContainer())
 }
 
 private struct MedicationComponentsPreview: View {
     
     @State private var amount: Double = 1
-    @State private var unit = "錠"
-    @State private var units = ["錠", "包", "個", "ml", "mg", "g", "滴"]
+    @State private var unitID: UUID?
     @State private var name = ""
     @State private var numberText = ""
     
@@ -330,8 +329,7 @@ private struct MedicationComponentsPreview: View {
                     MedicationAmountField(
                         placeholder: "1",
                         amount: $amount,
-                        unit: $unit,
-                        units: $units
+                        unitID: $unitID
                     )
                 }
                 

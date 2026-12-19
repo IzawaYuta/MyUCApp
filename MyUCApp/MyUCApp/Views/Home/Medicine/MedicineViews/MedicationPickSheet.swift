@@ -109,6 +109,7 @@ struct MedicationPickSheet: View {
     
     private var confirmButton: some View {
         let count = selection.count
+        let canConfirm = count > 0 && !hasInvalidAmount
         return Button {
             save()
         } label: {
@@ -117,10 +118,10 @@ struct MedicationPickSheet: View {
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .frame(height: 56)
-                .background(count > 0 ? Theme.accent : Color(hex: 0xC9D6D1), in: Capsule())
+                .background(canConfirm ? Theme.accent : Color(hex: 0xC9D6D1), in: Capsule())
         }
         .buttonStyle(.plain)
-        .disabled(count == 0)
+        .disabled(!canConfirm)
     }
     
     // MARK: 服用量
@@ -146,6 +147,13 @@ struct MedicationPickSheet: View {
         
         onSave()
         dismiss()
+    }
+    
+    /// 選んだお薬の中に、服用量が 0 以下のものがあるか
+    private var hasInvalidAmount: Bool {
+        medications
+            .filter { selection.contains($0.id) }
+            .contains { (amounts[$0.id] ?? $0.doseAmount) <= 0 }
     }
     
     private func amountBinding(for medication: Medication) -> Binding<Double> {
@@ -235,6 +243,12 @@ private struct MedicationPickRow: View {
                 .foregroundStyle(Theme.accentDark)
                 .frame(width: 56, height: 36)
                 .background(Theme.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay {
+                    if isSelected && amount <= 0 {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(Color.red, lineWidth: 1.5)
+                    }
+                }
             
             Text(unitName)
                 .font(.system(size: 15, weight: .bold))

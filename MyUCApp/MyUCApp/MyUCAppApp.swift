@@ -6,7 +6,11 @@ import SwiftData
 struct MyUCAppApp: App {
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
-            Item.self,
+            DailyRecord.self,
+            Medication.self,
+            MedicationUnit.self,
+            MedicationReminder.self,
+            TakingMedicationModel.self,
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 
@@ -20,6 +24,9 @@ struct MyUCAppApp: App {
     var body: some Scene {
         WindowGroup {
             MainTabView()
+                .task { @MainActor in
+                    MedicationUnit.seedDefaultsIfNeeded(in: sharedModelContainer.mainContext)
+                }
         }
         .modelContainer(sharedModelContainer)
     }

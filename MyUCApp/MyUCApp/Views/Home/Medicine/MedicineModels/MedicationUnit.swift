@@ -14,8 +14,6 @@ final class MedicationUnit {
 
     // MARK: 逆方向の関連
     // CloudKit では、関連は nil 可にして、逆方向も定義する必要があります。
-    // 単位を削除したときは、参照しているお薬の単位を nil に戻します(.nullify)。
-
     @Relationship(deleteRule: .nullify, inverse: \Medication.doseUnit)
     var doseMedications: [Medication]? = []
 
@@ -34,6 +32,21 @@ extension MedicationUnit {
 
     /// 初めて起動したときに登録する単位の名前(並び順はこの順)
     static let defaultNames = ["錠", "包", "個", "ml", "mg", "g", "滴"]
+    
+    /// 単位が1つもないときだけ、初期の単位を登録する。
+    /// 単位が0件だと、「単位を nil にしない」というルールが守れないため、起動時に呼ぶ。
+    @MainActor
+    static func seedDefaultsIfNeeded(in context: ModelContext) {
+        
+        let count = (try? context.fetchCount(FetchDescriptor<MedicationUnit>())) ?? 0
+        guard count == 0 else { return }
+        
+        for (index, name) in defaultNames.enumerated() {
+            context.insert(MedicationUnit(name: name, sortOrder: index))
+        }
+        
+        try? context.save()
+    }
 }
 
 // MARK: - 単位の削除

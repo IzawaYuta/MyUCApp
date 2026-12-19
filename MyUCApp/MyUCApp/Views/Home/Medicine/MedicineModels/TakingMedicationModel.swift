@@ -42,9 +42,9 @@ final class TakingMedicationModel {
     /// 朝・昼・夕・ほか(保存しているのは文字列。画面では `timeSlot` を使う)
     var timeSlotRawValue: String = TakingTimeSlot.morning.rawValue
 
-    /// 飲んだ時刻(任意)
-    var takenAt: Date?
-
+    /// 飲んだ時刻(必須。省略すると、記録を作った時刻になる)
+    var takenAt: Date = Date()
+    
     // MARK: 記録した時点のコピー(お薬を変更・削除しても変わらない)
 
     var medicationName: String = ""
@@ -68,7 +68,7 @@ final class TakingMedicationModel {
         medication: Medication,
         timeSlot: TakingTimeSlot,
         amount: Double? = nil,
-        takenAt: Date? = nil
+        takenAt: Date = Date()
     ) {
         self.medication = medication
         self.timeSlotRawValue = timeSlot.rawValue

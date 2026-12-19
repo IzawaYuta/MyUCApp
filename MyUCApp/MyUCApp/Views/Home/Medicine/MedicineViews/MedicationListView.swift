@@ -36,12 +36,10 @@ struct MedicationListView: View {
                 }
                 
                 if medications.isEmpty {
-                    ContentUnavailableView(
-                        "お薬が登録されていません",
-                        systemImage: "pills",
-                        description: Text("右上の＋からお薬を追加できます")
+                    MedicationEmptyStateView(
+                        title: "お薬が登録されていません",
+                        description: "右上の＋からお薬を追加できます"
                     )
-                    .padding(.top, 40)
                 }
                 
             }

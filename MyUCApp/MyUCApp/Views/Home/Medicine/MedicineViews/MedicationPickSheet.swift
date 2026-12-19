@@ -4,11 +4,6 @@ import SwiftData
 
 // MARK: - ボタンを押したときの処理（今は空。後で記録の保存や閉じる処理をつなぐ）
 
-struct MedicationPickActions {
-    var close: () -> Void = {}
-    var confirm: ([UUID: Double]) -> Void = { _ in }
-}
-
 // MARK: - 飲んだお薬を選ぶシート
 
 /// ホーム画面の服用記録（朝・昼・夕・ほか）から、`.sheet` で開く想定です。
@@ -17,21 +12,34 @@ struct MedicationPickActions {
 struct MedicationPickSheet: View {
     
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
     
     /// 使用中のお薬だけ(登録順)
     @Query(filter: #Predicate<Medication> { $0.isActive }, sort: \Medication.createdAt)
     private var medications: [Medication]
     
+    /// どの時間帯(朝・昼・夕・ほか)の記録か
+    let timeSlot: TakingTimeSlot
+    
+    /// どの日の記録か
+    let dailyRecord: DailyRecord
+    
+    /// 記録を保存したあとに呼ぶ
+    var onSave: () -> Void
+    
     @State private var selection: Set<UUID>
     @State private var amounts: [UUID: Double] = [:]    // 変えた服用量だけ入る(変えていなければ、登録された値)
-    var actions: MedicationPickActions
     
     init(
+        timeSlot: TakingTimeSlot,
+        dailyRecord: DailyRecord,
         selection: Set<UUID> = [],
-        actions: MedicationPickActions = MedicationPickActions()
+        onSave: @escaping () -> Void = {}
     ) {
+        self.timeSlot = timeSlot
+        self.dailyRecord = dailyRecord
+        self.onSave = onSave
         _selection = State(initialValue: selection)
-        self.actions = actions
     }
     
     var body: some View {
@@ -39,6 +47,10 @@ struct MedicationPickSheet: View {
             header
             
             ScrollView {
+                if medications.isEmpty {
+                    MedicationEmptyStateView(title: "使用中のお薬がありません")
+                }
+                
                 VStack(spacing: 8) {
                     ForEach(medications) { medication in
                         MedicationPickRow(
@@ -98,8 +110,7 @@ struct MedicationPickSheet: View {
     private var confirmButton: some View {
         let count = selection.count
         return Button {
-            actions.confirm(selectedAmounts)
-            dismiss()
+            save()
         } label: {
             Text(count > 0 ? "確定（\(count)）" : "確定")
                 .font(.system(size: 16, weight: .bold))
@@ -114,14 +125,27 @@ struct MedicationPickSheet: View {
     
     // MARK: 服用量
     
-    /// 選んだお薬の服用量(変えていなければ、登録された値)
-    private var selectedAmounts: [UUID: Double] {
-        Dictionary(
-            medications
-                .filter { selection.contains($0.id) }
-                .map { ($0.id, amounts[$0.id] ?? $0.doseAmount) },
-            uniquingKeysWith: { first, _ in first }
-        )
+    /// 選んだお薬を、服用の記録として保存する。
+    /// お薬ごとに1件を作り、飲んだ時刻は、確定したいまにする。
+    private func save() {
+        
+        let now = Date()
+        
+        for medication in medications where selection.contains(medication.id) {
+            
+            let record = TakingMedicationModel(
+                medication: medication,
+                timeSlot: timeSlot,
+                amount: amounts[medication.id] ?? medication.doseAmount,
+                takenAt: now
+            )
+            
+            modelContext.insert(record)
+            record.dailyRecord = dailyRecord
+        }
+        
+        onSave()
+        dismiss()
     }
     
     private func amountBinding(for medication: Medication) -> Binding<Double> {
@@ -240,14 +264,20 @@ private struct MedicationPickRow: View {
 }
 
 // MARK: - プレビュー（ホーム画面の上にシートを出した状態）
+#Preview("飲んだお薬を選ぶ") {
+    let container = makeListPreviewContainer(withSamples: true)
+    let record = makePreviewDailyRecord(in: container.mainContext)
+    
+    HomeRecordView()
+        .sheet(isPresented: .constant(true)) {
+            MedicationPickSheet(timeSlot: .morning, dailyRecord: record)
+        }
+        .modelContainer(container)
+}
 
-struct MedicationPickSheet_Previews: PreviewProvider {
-    static var previews: some View {
-        HomeRecordView()
-            .sheet(isPresented: .constant(true)) {
-                MedicationPickSheet()
-            }
-            .modelContainer(makeListPreviewContainer(withSamples: true))
-    }
+private func makePreviewDailyRecord(in context: ModelContext) -> DailyRecord {
+    let record = DailyRecord()
+    context.insert(record)
+    return record
 }
 

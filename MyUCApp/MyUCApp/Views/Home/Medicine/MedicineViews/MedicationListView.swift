@@ -62,8 +62,10 @@ struct MedicationListView: View {
                     .accessibilityLabel("お薬を追加")
                 }
             }
-            MedicationAddFlowView(onSave: {  showMedicineSaveToast = true })
-                .interactiveDismissDisabled(true) //スワイプして閉じる無効化
+            .sheet(isPresented: $showAddFlow) {
+                MedicationAddFlowView(onSave: { showMedicineSaveToast = true })
+                    .interactiveDismissDisabled(true) //スワイプして閉じる無効化
+            }
         }
         .toast(isPresented: $showMedicineSaveToast, systemImage: "checkmark.circle.fill", message: "お薬を登録しました", color: .green)
         .toast(isPresented: $showMedicineChangeToast, systemImage: "checkmark.circle.fill", message: "変更を保存しました", color: .green, duration: 1.5)

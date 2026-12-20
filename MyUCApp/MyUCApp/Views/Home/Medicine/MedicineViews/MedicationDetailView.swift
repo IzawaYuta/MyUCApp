@@ -8,6 +8,7 @@ import UIKit
 struct MedicationDetailView: View {
     
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
     
     /// 表示するお薬(SwiftData のモデル。内容が変わると、画面も自動で更新される)
     let medication: Medication
@@ -18,6 +19,7 @@ struct MedicationDetailView: View {
     @State private var editingDraft = MedicationDraft()     // 編集中
     @State private var isEditing = false
     @State private var saveErrorMessage: String?
+    @State private var showDeleteAlert = false
     
     init(
         medication: Medication,
@@ -67,6 +69,14 @@ struct MedicationDetailView: View {
         } message: {
             Text(saveErrorMessage ?? "")
         }
+        .alert("お薬を削除", isPresented: $showDeleteAlert) {
+            Button("キャンセル", role: .cancel) {}
+            Button("削除", role: .destructive) {
+                deleteMedication()
+            }
+        } message: {
+            Text("\(medication.name)を削除しますか？\n服用の記録は、残ります。")
+        }
     }
     
     // MARK: - ツールバー
@@ -94,7 +104,31 @@ struct MedicationDetailView: View {
             
         } else {
             
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                
+                Menu {
+                    
+                    Button {
+                        medication.isActive.toggle()
+                        try? modelContext.save()
+                    } label: {
+                        Label(
+                            medication.isActive ? "使用中をやめる" : "使用中にする",
+                            systemImage: medication.isActive ? "pause.circle" : "checkmark.circle"
+                        )
+                    }
+                    
+                    Button(role: .destructive) {
+                        showDeleteAlert = true
+                    } label: {
+                        Label("削除", systemImage: "trash")
+                    }
+                    
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .foregroundStyle(Theme.accent)
+                
                 Button("編集") {
                     startEditing()
                 }
@@ -123,6 +157,24 @@ struct MedicationDetailView: View {
         
         onSave()
         isEditing = false
+    }
+    
+    // MARK: - 削除
+    
+    /// お薬を削除する。服用の記録は残る(記録には、名前・服用量・単位のコピーがある)。
+    /// 削除したお薬を、この画面が表示し続けて、落ちることがないように、
+    /// 先に画面を閉じてから、少し待って削除する。
+    private func deleteMedication() {
+        
+        let target = medication
+        let context = modelContext
+        
+        dismiss()
+        
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            context.delete(target)
+            try? context.save()
+        }
     }
     
     // MARK: - 基本情報

@@ -111,6 +111,7 @@ struct MedicationDetailView: View {
                     Button {
                         medication.isActive.toggle()
                         try? modelContext.save()
+                        rescheduleNotifications()
                     } label: {
                         Label(
                             medication.isActive ? "使用中をやめる" : "使用中にする",
@@ -154,6 +155,7 @@ struct MedicationDetailView: View {
         }
         
         editingDraft.apply(to: medication, in: modelContext)
+        rescheduleNotifications()
         
         onSave()
         isEditing = false
@@ -174,7 +176,16 @@ struct MedicationDetailView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             context.delete(target)
             try? context.save()
+            Task { await MedicationNotificationScheduler.reschedule(in: context) }
         }
+    }
+    
+    // MARK: - 通知の予約
+    
+    /// 服用通知の予約を、最新のお薬の状態に作り直す
+    private func rescheduleNotifications() {
+        let context = modelContext
+        Task { await MedicationNotificationScheduler.reschedule(in: context) }
     }
     
     // MARK: - 基本情報

@@ -198,6 +198,9 @@ struct MedicationAddFlowView: View {
         draft.apply(to: medication, in: modelContext)
         modelContext.insert(medication)
         
+        let context = modelContext
+        Task { await MedicationNotificationScheduler.reschedule(in: context) }
+        
         onSave()
         dismiss()
     }

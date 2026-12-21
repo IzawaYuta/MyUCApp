@@ -1,9 +1,15 @@
 
 import SwiftUI
 import SwiftData
+import UserNotifications
 
 @main
 struct MyUCAppApp: App {
+    
+    init() {
+        UNUserNotificationCenter.current().delegate = ForegroundNotificationPresenter.shared
+    }
+    
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
             DailyRecord.self,
@@ -26,6 +32,7 @@ struct MyUCAppApp: App {
             MainTabView()
                 .task { @MainActor in
                     MedicationUnit.seedDefaultsIfNeeded(in: sharedModelContainer.mainContext)
+                    await MedicationNotificationScheduler.reschedule(in: sharedModelContainer.mainContext)
                 }
         }
         .modelContainer(sharedModelContainer)

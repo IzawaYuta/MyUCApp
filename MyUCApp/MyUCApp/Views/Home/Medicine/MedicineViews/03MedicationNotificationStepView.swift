@@ -24,31 +24,22 @@ struct MedicationNotificationFields: View {
     
     @Binding var draft: MedicationDraft
     
-    @State private var showNotificationSheet = false
-    @State private var notificationTitle = ""
-    @State private var notificationTime = MedicationNotificationFields.defaultTime
-    @State private var editingNotificationID: UUID?
-    @State private var notificationToDelete: MedicationReminderDraft?
+    /// 開いている通知のシート(追加または編集)。nil のときは、シートを閉じている。
+    @State private var sheetTarget: ReminderSheetTarget?
+    @State private var reminderToDelete: MedicationReminderDraft?
     
-    private static let defaultTime = Calendar.current.date(
+    /// 通知を追加するときの、時刻の初期値(8:00)
+    fileprivate static let defaultTime = Calendar.current.date(
         from: DateComponents(hour: 8, minute: 0)
     ) ?? Date()
     
     /// 1つのお薬に登録できる通知の上限
-    private static let maxNotificationCount = 6
+    private static let maxNotificationCount = Medication.maxReminderCount
     
     /// 通知の行の高さ(削除ボタンはこの高さの正方形)
     private static let rowHeight: CGFloat = 64
     
     // MARK: 状態
-    
-    private var trimmedTitle: String {
-        notificationTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-    
-    private var isEditing: Bool {
-        editingNotificationID != nil
-    }
     
     private var isLimitReached: Bool {
         draft.reminders.count >= Self.maxNotificationCount
@@ -56,8 +47,8 @@ struct MedicationNotificationFields: View {
     
     private var isShowingDeleteAlert: Binding<Bool> {
         Binding(
-            get: { notificationToDelete != nil },
-            set: { if !$0 { notificationToDelete = nil } }
+            get: { reminderToDelete != nil },
+            set: { if !$0 { reminderToDelete = nil } }
         )
     }
     
@@ -69,23 +60,25 @@ struct MedicationNotificationFields: View {
             notificationListSection
             addButton
         }
-        .sheet(isPresented: $showNotificationSheet) {
-            notificationSheet
+        .sheet(item: $sheetTarget) { target in
+            MedicationReminderSheet(reminder: target.reminder) { title, time in
+                saveReminder(id: target.reminder?.id, title: title, time: time)
+            }
         }
         .alert(
             "通知を削除",
             isPresented: isShowingDeleteAlert,
-            presenting: notificationToDelete
-        ) { notification in
+            presenting: reminderToDelete
+        ) { reminder in
             
             Button("キャンセル", role: .cancel) {}
             
             Button("削除", role: .destructive) {
-                draft.reminders.removeAll { $0.id == notification.id }
+                draft.reminders.removeAll { $0.id == reminder.id }
             }
             
-        } message: { notification in
-            Text("\(notification.title)の通知を削除しますか？")
+        } message: { reminder in
+            Text("\(reminder.title)の通知を削除しますか？")
         }
     }
     
@@ -108,28 +101,28 @@ struct MedicationNotificationFields: View {
                 
             } else {
                 
-                ForEach(draft.reminders) { notification in
-                    notificationRow(notification)
+                ForEach(draft.reminders) { reminder in
+                    notificationRow(reminder)
                 }
             }
         }
     }
     
-    private func notificationRow(_ notification: MedicationReminderDraft) -> some View {
+    private func notificationRow(_ reminder: MedicationReminderDraft) -> some View {
         
         HStack(spacing: 12) {
             
             Button {
-                presentEditSheet(for: notification)
+                sheetTarget = ReminderSheetTarget(reminder: reminder)
             } label: {
                 
                 VStack(alignment: .leading, spacing: 5) {
                     
-                    Text(notification.title)
+                    Text(reminder.title)
                         .font(.system(size: 15, weight: .medium))
                         .foregroundStyle(Theme.primaryText)
                     
-                    Text(notification.time.formatted(date: .omitted, time: .shortened))
+                    Text(reminder.time.formatted(date: .omitted, time: .shortened))
                         .font(.system(size: 13))
                         .foregroundStyle(Theme.secondaryText)
                 }
@@ -142,7 +135,7 @@ struct MedicationNotificationFields: View {
             .buttonStyle(.plain)
             
             Button(role: .destructive) {
-                notificationToDelete = notification
+                reminderToDelete = reminder
             } label: {
                 
                 Image(systemName: "trash")
@@ -162,7 +155,8 @@ struct MedicationNotificationFields: View {
         VStack(alignment: .leading, spacing: 8) {
             
             Button {
-                presentAddSheet()
+                guard !isLimitReached else { return }
+                sheetTarget = ReminderSheetTarget(reminder: nil)
             } label: {
                 
                 Label("通知を追加", systemImage: "plus")
@@ -188,9 +182,66 @@ struct MedicationNotificationFields: View {
         }
     }
     
-    // MARK: - 通知シート
+    // MARK: - 通知の保存
     
-    private var notificationSheet: some View {
+    /// `id` が、すでにある通知なら更新し、なければ(nil なら)追加する
+    private func saveReminder(id: UUID?, title: String, time: Date) {
+        
+        if let id, let index = draft.reminders.firstIndex(where: { $0.id == id }) {
+            
+            draft.reminders[index].title = title
+            draft.reminders[index].time = time
+            
+        } else {
+            
+            draft.reminders.append(
+                MedicationReminderDraft(title: title, time: time)
+            )
+        }
+    }
+}
+
+// MARK: - 開く通知のシートの指定
+
+/// `reminder` が nil なら「追加」、あれば、その通知の「編集」
+private struct ReminderSheetTarget: Identifiable {
+    let id = UUID()
+    let reminder: MedicationReminderDraft?
+}
+
+// MARK: - 通知の追加・編集シート
+
+/// 開くたびに、新しく作られるので、入力中の値(通知名・時刻)は、
+/// 開いた時点の通知の内容で、始まります。
+private struct MedicationReminderSheet: View {
+    
+    @Environment(\.dismiss) private var dismiss
+    
+    let reminder: MedicationReminderDraft?
+    let onSave: (String, Date) -> Void
+    
+    @State private var title: String
+    @State private var time: Date
+    
+    init(
+        reminder: MedicationReminderDraft?,
+        onSave: @escaping (String, Date) -> Void
+    ) {
+        self.reminder = reminder
+        self.onSave = onSave
+        _title = State(initialValue: reminder?.title ?? "")
+        _time = State(initialValue: reminder?.time ?? MedicationNotificationFields.defaultTime)
+    }
+    
+    private var trimmedTitle: String {
+        title.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    
+    private var isEditing: Bool {
+        reminder != nil
+    }
+    
+    var body: some View {
         
         NavigationStack {
             
@@ -207,14 +258,15 @@ struct MedicationNotificationFields: View {
                 
                 ToolbarItem(placement: .cancellationAction) {
                     Button("キャンセル") {
-                        showNotificationSheet = false
+                        dismiss()
                     }
                     .foregroundStyle(Theme.secondaryText)
                 }
                 
                 ToolbarItem(placement: .confirmationAction) {
                     Button(isEditing ? "更新" : "追加") {
-                        saveNotification()
+                        onSave(trimmedTitle, time)
+                        dismiss()
                     }
                     .foregroundStyle(Theme.accent)
                     .disabled(trimmedTitle.isEmpty)
@@ -233,7 +285,7 @@ struct MedicationNotificationFields: View {
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(Theme.primaryText)
             
-            TextField("例：朝の服薬", text: $notificationTitle)
+            TextField("例：朝の服薬", text: $title)
                 .font(.system(size: 16))
                 .foregroundStyle(Theme.primaryText)
                 .padding(16)
@@ -251,56 +303,13 @@ struct MedicationNotificationFields: View {
             
             DatePicker(
                 "通知時刻",
-                selection: $notificationTime,
+                selection: $time,
                 displayedComponents: .hourAndMinute
             )
             .datePickerStyle(.wheel)
             .labelsHidden()
             .frame(maxWidth: .infinity)
         }
-    }
-    
-    // MARK: - シートの表示
-    
-    private func presentAddSheet() {
-        guard !isLimitReached else { return }
-        
-        editingNotificationID = nil
-        notificationTitle = ""
-        notificationTime = Self.defaultTime
-        showNotificationSheet = true
-    }
-    
-    private func presentEditSheet(for notification: MedicationReminderDraft) {
-        editingNotificationID = notification.id
-        notificationTitle = notification.title
-        notificationTime = notification.time
-        showNotificationSheet = true
-    }
-    
-    // MARK: - 通知の保存
-    
-    private func saveNotification() {
-        
-        guard !trimmedTitle.isEmpty else { return }
-        
-        if let id = editingNotificationID,
-           let index = draft.reminders.firstIndex(where: { $0.id == id }) {
-            
-            draft.reminders[index].title = trimmedTitle
-            draft.reminders[index].time = notificationTime
-            
-        } else {
-            
-            draft.reminders.append(
-                MedicationReminderDraft(
-                    title: trimmedTitle,
-                    time: notificationTime
-                )
-            )
-        }
-        
-        showNotificationSheet = false
     }
 }
 

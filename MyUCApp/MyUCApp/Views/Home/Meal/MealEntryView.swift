@@ -21,11 +21,14 @@ struct MealEntryView: View {
     var actions: MealEntryActions
     
     @State private var form: MealEntryForm
+    @State private var showCancelAlert: Bool = false
+    @State private var time: Date = Date()
+    @State private var showTimePicker = false
     
     init(
         form: MealEntryForm = .sample,
         today: Date = HomeDisplayData.sample.today,
-        actions: MealEntryActions = MealEntryActions()
+        actions: MealEntryActions = MealEntryActions(),
     ) {
         _form = State(initialValue: form)
         self.today = today
@@ -35,11 +38,11 @@ struct MealEntryView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 14) {
+                VStack(spacing: 24) {
                     header
                     photosCard
                     contentCard
-                    timeRow
+//                    timeRow
                     memoCard
                 }
                 .padding(.horizontal, 18)
@@ -49,14 +52,31 @@ struct MealEntryView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("キャンセル", action: actions.cancel)
-                        .foregroundStyle(Theme.secondaryText)
+                    Button(action: {
+                        showCancelAlert.toggle()
+                    }) {
+                        Image(systemName: "xmark")
+                            .foregroundStyle(Color.red)
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("保存") { actions.save(form) }
-                        .fontWeight(.bold)
-                        .foregroundStyle(Theme.accentDark)
+                    Button(action: {
+                        actions.save(form)
+                    }) {
+                        Image(systemName: "checkmark")
+                            .fontWeight(.bold)
+                    }
                 }
+            }
+            .alert("内容を破棄", isPresented: $showCancelAlert) {
+                Button("キャンセル", role: .cancel) {}
+                Button(action: {
+                    actions.cancel()
+                }) {
+                    Text("破棄")
+                }
+            } message: {
+                Text("破棄すると内容は保存されません。")
             }
         }
     }
@@ -64,7 +84,7 @@ struct MealEntryView: View {
     // MARK: 見出し（食事の種類の色と絵つき）
     
     private var header: some View {
-        HStack(spacing: 12) {
+        HStack(alignment: .center, spacing: 12) {
             Image(systemName: form.mealType.symbol)
                 .font(.system(size: 22))
                 .foregroundStyle(form.mealType.strongColor)
@@ -73,7 +93,48 @@ struct MealEntryView: View {
             Text("\(form.mealType.title)を記録")
                 .font(.system(size: 26, weight: .bold))
                 .foregroundStyle(Theme.primaryText)
+            
             Spacer(minLength: 0)
+            
+            Button {
+                showTimePicker = true
+            } label: {
+                HStack(spacing: 6) {
+                    Text(time, format: .dateTime.hour().minute())
+                        .font(.system(size: 20, weight: .medium))
+                        .foregroundStyle(Theme.primaryText)
+                    
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Theme.secondaryText)
+                }
+            }
+            .padding(.trailing, 24)
+            .buttonStyle(.plain)
+            .sheet(isPresented: $showTimePicker) {
+                NavigationStack {
+                    DatePicker(
+                        "時間を選択",
+                        selection: $time,
+                        displayedComponents: .hourAndMinute
+                    )
+                    .datePickerStyle(.wheel)
+                    .labelsHidden()
+                    .frame(maxWidth: .infinity)
+                    .background(Color.clear)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("完了") {
+                                showTimePicker = false
+                            }
+                        }
+                    }
+                    .navigationTitle("時間を選択")
+                    .navigationBarTitleDisplayMode(.inline)
+                }
+                .presentationDetents([.height(300)])
+                .presentationDragIndicator(.visible)
+            }
         }
         .padding(.top, 4)
         .accessibilityElement(children: .combine)
@@ -84,41 +145,46 @@ struct MealEntryView: View {
     private var photosCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                SectionTitle("写真")
+                SectionTitle("camera", "写真")
                 Spacer()
                 Text(form.photos.isEmpty ? "複数枚追加できます" : "\(form.photos.count)枚")
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.secondaryText)
             }
+            .padding(.horizontal, 10)
             
-            if form.photos.isEmpty {
-                // 入力前：大きな「写真を追加」ボタン
-                Button(action: actions.addPhoto) {
-                    Label("写真を追加", systemImage: "camera")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(Theme.accentDark)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 96)
-                        .overlay(dashedBorder(cornerRadius: 16))
-                }
-                .buttonStyle(.plain)
-            } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
-                        ForEach(form.photos) { photo in
-                            Button { actions.openPhoto(photo) } label: {
-                                MealPhotoThumbnail(photo: photo, size: 96, cornerRadius: 16)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                        addTile
+            ZStack {
+                if form.photos.isEmpty {
+                    // 入力前：大きな「写真を追加」ボタン
+                    Button(action: actions.addPhoto) {
+                        Label("画像を追加", systemImage: "plus")
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(Theme.accentDark)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 96)
+                            .overlay(dashedBorder(cornerRadius: 10))
                     }
-                    .padding(.horizontal, 16)
+                    .buttonStyle(.plain)
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 10) {
+                            ForEach(form.photos) { photo in
+                                Button { actions.openPhoto(photo) } label: {
+                                    MealPhotoThumbnail(photo: photo, size: 96, cornerRadius: 10)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            addTile
+                        }
+                        .padding(.horizontal, 16)
+                    }
+                    .padding(.horizontal, -16)   // カードの端までスクロールできるように
                 }
-                .padding(.horizontal, -16)   // カードの端までスクロールできるように
             }
+            .padding(.vertical, 15)
+            .padding(.horizontal, 16)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
-        .cardStyle(verticalPadding: 14)
     }
     
     private var addTile: some View {
@@ -146,97 +212,79 @@ struct MealEntryView: View {
     
     private var contentCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitle("食べたもの")
-            PlaceholderEditor(
-                text: $form.content,
-                placeholder: "例：ごはん、味噌汁、焼き魚",
-                height: 84,
-                bordered: true
-            )
+            SectionTitle("fork.knife", "食べたもの")
+                .padding(.horizontal, 10)
+            
+            ZStack {
+                PlaceholderEditor(
+                    text: $form.content,
+                    placeholder: "例：ごはん、味噌汁、焼き魚",
+                    height: 84,
+                    bordered: false
+                )
+            }
+            .padding(.vertical, 5)
+            .padding(.horizontal, 16)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
-        .cardStyle(verticalPadding: 14)
     }
     
     // MARK: 時間（日付と時刻のボタン）
     
     private var timeRow: some View {
         HStack {
-            Text("時間")
-                .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(Theme.primaryText)
+            SectionTitle("clock", "時間")
             Spacer()
-            HStack(spacing: 8) {
-                Button(action: actions.pickDate) {
-                    TimePill(text: dateText)
-                }
-                .accessibilityLabel("日付を選ぶ 現在 \(dateText)")
-                
-                Button(action: actions.pickTime) {
-                    TimePill(text: HomeFormatters.time.string(from: form.eatenAt), systemImage: "clock")
-                }
-                .accessibilityLabel("時刻を選ぶ 現在 \(HomeFormatters.time.string(from: form.eatenAt))")
-            }
-            .buttonStyle(.plain)
+            DatePicker("", selection: $time, displayedComponents: .hourAndMinute)
+                .labelsHidden()
+                .pickerStyle(.wheel)
+                .accessibilityLabel("時間を選ぶ")
         }
         .padding(.horizontal, 16)
         .frame(minHeight: 64)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
     
-    private var dateText: String {
-        let calendar = Calendar(identifier: .gregorian)
-        return calendar.isDate(form.eatenAt, inSameDayAs: today)
-        ? "今日"
-        : HomeFormatters.monthDay.string(from: form.eatenAt)
-    }
-    
     // MARK: メモ
     
     private var memoCard: some View {
         VStack(alignment: .leading, spacing: 6) {
-            SectionTitle("メモ")
-            PlaceholderEditor(
-                text: $form.memo,
-                placeholder: "例：食欲があまりなかった、食後におなかが張った",
-                height: 80,
-                bordered: false
-            )
+            SectionTitle("pencil", "メモ")
+                .padding(.horizontal, 10)
+            ZStack {
+                PlaceholderEditor(
+                    text: $form.memo,
+                    placeholder: "例：食欲があまりなかった、食後におなかが張った",
+                    height: 84,
+                    bordered: false
+                )
+            }
+            .padding(.vertical, 5)
+            .padding(.horizontal, 16)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
-        .cardStyle(verticalPadding: 14)
     }
 }
 
 // MARK: - 部品
 
 private struct SectionTitle: View {
+    let image: String
     let text: String
-    init(_ text: String) { self.text = text }
     
-    var body: some View {
-        Text(text)
-            .font(.system(size: 14, weight: .bold))
-            .foregroundStyle(Theme.secondaryText)
+    init(_ image: String, _ text: String) {
+        self.image = image
+        self.text = text
     }
-}
-
-/// 「今日」「8:10」の薄い緑の丸いボタンの見た目
-private struct TimePill: View {
-    let text: String
-    var systemImage: String? = nil
     
     var body: some View {
-        HStack(spacing: 6) {
-            if let systemImage {
-                Image(systemName: systemImage)
-                    .font(.system(size: 14, weight: .semibold))
-            }
+        HStack {
+            Image(systemName: image)
+                .font(.system(size: 15, weight: .bold))
             Text(text)
+                .font(.system(size: 18, weight: .bold))
         }
-        .font(.system(size: 16, weight: .bold))
-        .foregroundStyle(Theme.accentDark)
-        .padding(.horizontal, 14)
-        .frame(height: 44)
-        .background(Theme.accentSoft, in: Capsule())
+        .foregroundStyle(Theme.secondaryText)
     }
 }
 

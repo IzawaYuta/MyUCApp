@@ -99,10 +99,23 @@ private struct MedicationListRow: View {
             
             VStack(alignment: .leading, spacing: 5) {
                 
-                Text(medication.name)
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(Theme.primaryText)
-                    .lineLimit(1)
+                HStack(spacing: 8) {
+                    
+                    Text(medication.name)
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(Theme.primaryText)
+                        .lineLimit(1)
+                    
+                    if medication.isStockLow {
+                        Text("不足")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(Color.red)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 2)
+                            .background(Color.red.opacity(0.12), in: Capsule())
+                            .fixedSize()
+                    }
+                }
                 
                 HStack(spacing: 7) {
                     
@@ -166,6 +179,15 @@ func makeListPreviewContainer(withSamples: Bool) -> ModelContainer {
             doseUnit: units[unitIndex],
             timing: timing
         )
+        
+        // 薬Bだけ、在庫が不足している状態にする
+        if name == "薬B" {
+            medication.isStockManagementEnabled = true
+            medication.stockAmount = 3
+            medication.isStockAlertEnabled = true
+            medication.stockAlertAmount = 5
+        }
+        
         context.insert(medication)
     }
     

@@ -83,6 +83,9 @@ struct MedicationHistoryView: View {
         let context = modelContext
         
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            // 削除する記録の分を、在庫に戻す
+            record.medication?.restoreStock(record.doseAmount)
+            
             context.delete(record)
             try? context.save()
         }
@@ -377,9 +380,25 @@ private struct TakingRecordEditSheet: View {
         
         guard canSave else { return }
         
+        let oldAmount = record.doseAmount
+        
         record.doseAmount = amount
         record.takenAt = takenAt
         record.timeSlot = timeSlot
+        
+        // 服用量が変わった分だけ、在庫を合わせる
+        if let medication = record.medication {
+            
+            if amount > oldAmount {
+                
+                if medication.consumeStock(amount - oldAmount) {
+                    Task { await StockAlertNotifier.notifyLowStock(for: medication) }
+                }
+                
+            } else if amount < oldAmount {
+                medication.restoreStock(oldAmount - amount)
+            }
+        }
         
         dismiss()
     }

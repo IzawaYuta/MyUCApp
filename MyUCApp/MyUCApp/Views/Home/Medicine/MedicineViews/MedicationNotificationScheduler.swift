@@ -84,7 +84,7 @@ enum MedicationNotificationScheduler {
     // MARK: 許可
 
     /// 通知が許可されているか。まだ決まっていなければ、許可をお願いする。
-    private static func isAuthorized(_ center: UNUserNotificationCenter) async -> Bool {
+    static func isAuthorized(_ center: UNUserNotificationCenter) async -> Bool {
 
         let settings = await center.notificationSettings()
 

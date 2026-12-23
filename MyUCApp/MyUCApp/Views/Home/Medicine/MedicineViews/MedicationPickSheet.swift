@@ -131,18 +131,34 @@ struct MedicationPickSheet: View {
     private func save() {
         
         let now = Date()
+        var lowStockMedications: [Medication] = []
         
         for medication in medications where selection.contains(medication.id) {
+            
+            let amount = amounts[medication.id] ?? medication.doseAmount
             
             let record = TakingMedicationModel(
                 medication: medication,
                 timeSlot: timeSlot,
-                amount: amounts[medication.id] ?? medication.doseAmount,
+                amount: amount,
                 takenAt: now
             )
             
             modelContext.insert(record)
             record.dailyRecord = dailyRecord
+            
+            // 服用した分を、在庫から減らす。残量以下になったお薬は、あとで通知する
+            if medication.consumeStock(amount) {
+                lowStockMedications.append(medication)
+            }
+        }
+        
+        if !lowStockMedications.isEmpty {
+            Task {
+                for medication in lowStockMedications {
+                    await StockAlertNotifier.notifyLowStock(for: medication)
+                }
+            }
         }
         
         onSave()

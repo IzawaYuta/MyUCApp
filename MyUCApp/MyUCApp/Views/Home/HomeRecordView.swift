@@ -15,6 +15,7 @@ struct HomeRecordView: View {
     
     var data: HomeDisplayData = .sample
     @State private var showToast: Bool = false///トースト
+    @State private var showDateSheet: Bool = false ///日付シート
     @State private var isConditionSheetPresented: Bool = false///今日の体調シート
     @State private var showStoolHistoryView: Bool = false///排便履歴シート
     @State private var showStoolTypeSheetView: Bool = false ///排便種類シート
@@ -29,25 +30,42 @@ struct HomeRecordView: View {
                 CustomBackground()
                 
                 VStack(spacing: 15) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(date.formatted(.dateTime.year().locale(locale)))
-                            .font(.system(size: 18, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.8))
+                    HStack(alignment: .center, spacing: 8) {
                         
-                        HStack(alignment: .lastTextBaseline, spacing: 10) {
-                            Text(date.formatted(.dateTime.month().day().locale(locale)))
-                                .font(.system(size: 40, weight: .bold))
-                                .foregroundStyle(.white.opacity(0.8))
-                            
-                            Rectangle()
-                                .fill(Color.white.opacity(0.25))
-                                .frame(width: 1, height: 35)
-                                .alignmentGuide(.lastTextBaseline) { d in d[.bottom] - 5 }
-                            
-                            Text(date.formatted(.dateTime.weekday(.wide).locale(locale)))
-                                .font(.system(size: 20, weight: .medium))
-                                .foregroundStyle(.white.opacity(0.7))
+                        Button {
+                            showDateSheet = true
+                        } label: {
+                            HStack(alignment: .center, spacing: 10) {
+                                
+                                Image(systemName: "chevron.up.chevron.down")
+                                    .font(.system(size: 14, weight: .bold))
+                                    .foregroundStyle(.white.opacity(0.8))
+                                
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(date.formatted(.dateTime.year().locale(locale)))
+                                        .font(Font(UIFont.monospacedDigitSystemFont(ofSize: 18, weight: .medium)))
+                                        .foregroundStyle(.white.opacity(0.8))
+                                    
+                                    HStack(alignment: .lastTextBaseline, spacing: 10) {
+                                        Text(date.formatted(.dateTime.month().day().locale(locale)))
+                                            .font(Font(UIFont.monospacedDigitSystemFont(ofSize: 40, weight: .bold)))
+                                            .foregroundStyle(.white.opacity(0.8))
+                                        
+                                        Rectangle()
+                                            .fill(Color.white.opacity(0.25))
+                                            .frame(width: 1, height: 35)
+                                            .alignmentGuide(.lastTextBaseline) { d in d[.bottom] - 5 }
+                                        
+                                        Text(date.formatted(.dateTime.weekday(.wide).locale(locale)))
+                                            .font(Font(UIFont.monospacedDigitSystemFont(ofSize: 20, weight: .medium)))
+                                            .foregroundStyle(.white.opacity(0.7))
+                                    }
+                                }
+                            }
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("日付を選ぶ")
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     
@@ -94,6 +112,9 @@ struct HomeRecordView: View {
             .fullScreenCover(isPresented: $isConditionSheetPresented) {
                 ConditionView()
             }
+            .sheet(isPresented: $showDateSheet) {
+                HomeDatePickerSheet(date: $date)
+            }
             .sheet(isPresented: $showStoolHistoryView) {
                 StoolHistoryView3()
             }
@@ -122,6 +143,32 @@ struct HomeRecordView: View {
             message: "排便の種類を記録しました",
             color: .green
         )
+    }
+    
+    /// 選んでいる日付を、日数ぶん動かす(マイナスで、前の日)
+    private func moveDate(by days: Int) {
+        date = Calendar.current.date(byAdding: .day, value: days, to: date) ?? date
+    }
+}
+
+// MARK: - 前の日・次の日の矢印ボタン
+
+private struct DateArrowButton: View {
+    
+    let systemImage: String
+    let label: String
+    let action: () -> Void
+    
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(.white.opacity(0.9))
+                .frame(width: 36, height: 36)
+                .background(Circle().fill(Color.white.opacity(0.15)))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 }
 

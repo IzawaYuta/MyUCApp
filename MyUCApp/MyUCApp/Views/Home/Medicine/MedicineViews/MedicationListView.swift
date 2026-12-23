@@ -70,12 +70,6 @@ struct MedicationListView: View {
         .toast(isPresented: $showMedicineSaveToast, systemImage: "checkmark.circle.fill", message: "お薬を登録しました", color: .green)
         .toast(isPresented: $showMedicineChangeToast, systemImage: "checkmark.circle.fill", message: "変更を保存しました", color: .green, duration: 1.5)
     }
-    
-    // MARK: - 使用状態の切り替え
-    
-    private func toggleActive(_ medication: Medication) {
-        medication.isActive.toggle()
-    }
 }
 
 // MARK: - お薬一覧の行

@@ -21,7 +21,6 @@ struct MedicationDraft {
     
     var isStockManagementEnabled = false
     var stockAmount: Double = 0
-    var stockUnitID: UUID?
     var isStockAlertEnabled = false
     var stockAlertAmount: Double = 0
     
@@ -74,7 +73,7 @@ extension MedicationDraft {
     
     /// 新しいお薬の下書き。服用の単位と在庫の単位は、単位の一覧の先頭にしておく(nil にしない)。
     init(defaultUnit: MedicationUnit?) {
-        self.init(doseUnitID: defaultUnit?.id, stockUnitID: defaultUnit?.id)
+        self.init(doseUnitID: defaultUnit?.id)
     }
 }
 
@@ -95,7 +94,6 @@ extension MedicationDraft {
                 .map { MedicationReminderDraft(reminder: $0) },
             isStockManagementEnabled: medication.isStockManagementEnabled,
             stockAmount: medication.stockAmount ?? 0,
-            stockUnitID: medication.stockUnit?.id,
             isStockAlertEnabled: medication.isStockAlertEnabled,
             stockAlertAmount: medication.stockAlertAmount ?? 0,
             memo: medication.memo ?? ""
@@ -125,7 +123,6 @@ extension MedicationDraft {
             },
             isStockManagementEnabled: isStockManagementEnabled,
             stockAmount: stockAmount,
-            hasStockUnit: stockUnitID != nil,
             isStockAlertEnabled: isStockAlertEnabled,
             stockAlertAmount: stockAlertAmount
         )
@@ -159,7 +156,6 @@ extension MedicationDraft {
         
         medication.isStockManagementEnabled = isStockManagementEnabled
         medication.stockAmount = stockAmount
-        medication.stockUnit = units.first { $0.id == stockUnitID } ?? units.first
         medication.isStockAlertEnabled = isStockAlertEnabled
         medication.stockAlertAmount = stockAlertAmount
         

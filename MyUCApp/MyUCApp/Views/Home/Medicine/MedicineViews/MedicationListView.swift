@@ -166,7 +166,6 @@ func makeListPreviewContainer(withSamples: Bool) -> ModelContainer {
             doseUnit: units[unitIndex],
             timing: timing
         )
-        medication.stockUnit = units[0]
         context.insert(medication)
     }
     

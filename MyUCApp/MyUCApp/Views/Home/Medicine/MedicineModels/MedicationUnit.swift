@@ -17,9 +17,6 @@ final class MedicationUnit {
     @Relationship(deleteRule: .nullify, inverse: \Medication.doseUnit)
     var doseMedications: [Medication]? = []
 
-    @Relationship(deleteRule: .nullify, inverse: \Medication.stockUnit)
-    var stockMedications: [Medication]? = []
-
     init(name: String, sortOrder: Int = 0) {
         self.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         self.sortOrder = sortOrder
@@ -75,10 +72,6 @@ extension ModelContext {
         
         for medication in Array(unit.doseMedications ?? []) {
             medication.doseUnit = replacement
-        }
-        
-        for medication in Array(unit.stockMedications ?? []) {
-            medication.stockUnit = replacement
         }
         
         delete(unit)

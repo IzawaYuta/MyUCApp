@@ -186,7 +186,6 @@ struct MedicationAddFlowView: View {
         
         // 単位を選んでいない場合は、ピッカーに表示されている先頭の単位にする
         if draft.doseUnitID == nil { draft.doseUnitID = units.first?.id }
-        if draft.stockUnitID == nil { draft.stockUnitID = units.first?.id }
         
         // 書き込む前に確認する(問題があるお薬を、保存先に入れないため)
         if let error = draft.validationErrors.first {

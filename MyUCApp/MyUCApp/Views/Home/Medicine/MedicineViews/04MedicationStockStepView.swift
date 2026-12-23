@@ -27,9 +27,9 @@ struct MedicationStockFields: View {
     
     @Query(sort: \MedicationUnit.sortOrder) private var units: [MedicationUnit]
     
-    /// 在庫の単位の名前(見つからないときは、先頭の単位)
+    /// 在庫の単位の名前。服用の単位と同じ(見つからないときは、先頭の単位)
     private var stockUnitName: String {
-        (units.first { $0.id == draft.stockUnitID } ?? units.first)?.name ?? ""
+        (units.first { $0.id == draft.doseUnitID } ?? units.first)?.name ?? ""
     }
     
     var body: some View {
@@ -61,11 +61,17 @@ struct MedicationStockFields: View {
             
             MedicationStepSectionTitle(title: "現在の在庫", required: false)
             
-            MedicationAmountField(
-                placeholder: "0",
-                amount: $draft.stockAmount,
-                unitID: $draft.stockUnitID
-            )
+            HStack(spacing: 12) {
+                
+                MedicationNumberField(
+                    placeholder: "0",
+                    value: $draft.stockAmount
+                )
+                
+                Text(stockUnitName)
+                    .font(.system(size: 15))
+                    .foregroundStyle(Theme.secondaryText)
+            }
         }
     }
     

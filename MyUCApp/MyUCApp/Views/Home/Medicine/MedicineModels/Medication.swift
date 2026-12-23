@@ -43,8 +43,7 @@ final class Medication {
     // MARK: 在庫管理
     
     var isStockManagementEnabled: Bool = false
-    var stockAmount: Double?                // 管理オンのとき必須
-    var stockUnit: MedicationUnit?          // 管理オンのとき必須(服用の単位とは別)
+    var stockAmount: Double?                // 管理オンのとき必須(単位は、服用の単位と同じ)
     
     var isStockAlertEnabled: Bool = false   // 管理オンのときだけ使う
     var stockAlertAmount: Double?           // アラートオンのとき必須
@@ -80,9 +79,9 @@ extension Medication {
         set { timingRawValue = newValue.rawValue }
     }
     
-    /// 在庫アラートの単位は、在庫の単位と同じです(別には保存しません)。
-    var stockAlertUnit: MedicationUnit? {
-        stockUnit
+    /// 在庫と在庫アラートの単位は、服用の単位と同じです(別には保存しません)。
+    var stockUnit: MedicationUnit? {
+        doseUnit
     }
     
     /// 服用量の表示用の文字。例: 1 → "1錠"、0.5 → "0.5錠"
@@ -120,7 +119,6 @@ extension Medication {
         // 在庫管理がオフなら、在庫に関する項目は持たない。
         if !isStockManagementEnabled {
             stockAmount = nil
-            stockUnit = nil
             isStockAlertEnabled = false
         }
         
@@ -166,7 +164,6 @@ extension Medication {
             },
             isStockManagementEnabled: isStockManagementEnabled,
             stockAmount: stockAmount,
-            hasStockUnit: stockUnit != nil,
             isStockAlertEnabled: isStockAlertEnabled,
             stockAlertAmount: stockAlertAmount
         )
@@ -182,7 +179,6 @@ extension Medication {
         reminders: [(title: String, hour: Int, minute: Int)],
         isStockManagementEnabled: Bool,
         stockAmount: Double?,
-        hasStockUnit: Bool,
         isStockAlertEnabled: Bool,
         stockAlertAmount: Double?
     ) -> [MedicationValidationError] {
@@ -223,17 +219,13 @@ extension Medication {
             errors.append(.reminderTimeIsInvalid)
         }
         
-        // 在庫管理(オンのとき:現在の在庫数*、在庫の単位*)
+        // 在庫管理(オンのとき:現在の在庫数*。単位は、服用の単位と同じ)
         if isStockManagementEnabled {
             
             if let stockAmount {
                 if stockAmount < 0 { errors.append(.stockAmountIsNegative) }
             } else {
                 errors.append(.stockAmountIsMissing)
-            }
-            
-            if !hasStockUnit {
-                errors.append(.stockUnitIsMissing)
             }
             
             // 在庫アラート(オンのとき:通知する残量*)
@@ -264,7 +256,6 @@ enum MedicationValidationError: Error, Hashable {
     case reminderTimeIsInvalid
     case stockAmountIsMissing
     case stockAmountIsNegative
-    case stockUnitIsMissing
     case stockAlertAmountIsMissing
     case stockAlertAmountIsNegative
     
@@ -280,7 +271,6 @@ enum MedicationValidationError: Error, Hashable {
         case .reminderTimeIsInvalid:       "通知の時間が正しくありません"
         case .stockAmountIsMissing:        "現在の在庫数を入力してください"
         case .stockAmountIsNegative:       "現在の在庫数は、0以上の数にしてください"
-        case .stockUnitIsMissing:          "在庫の単位を選んでください"
         case .stockAlertAmountIsMissing:   "通知する残量を入力してください"
         case .stockAlertAmountIsNegative:  "通知する残量は、0以上の数にしてください"
         }

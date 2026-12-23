@@ -506,7 +506,6 @@ private func makePreviewMedication(in context: ModelContext) -> Medication {
     
     medication.isStockManagementEnabled = true
     medication.stockAmount = 30
-    medication.stockUnit = tablet
     medication.isStockAlertEnabled = true
     medication.stockAlertAmount = 10
     

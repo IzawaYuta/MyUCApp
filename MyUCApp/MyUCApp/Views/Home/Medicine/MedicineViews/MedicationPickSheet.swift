@@ -147,8 +147,11 @@ struct MedicationPickSheet: View {
             modelContext.insert(record)
             record.dailyRecord = dailyRecord
             
-            // 服用した分を、在庫から減らす。残量以下になったお薬は、あとで通知する
-            if medication.consumeStock(amount) {
+            // 服用した分を、在庫から減らす(足りないときは、在庫の分だけ)。
+            // 実際に減らした量を、記録に残す。残量以下になったお薬は、あとで通知する
+            let consumption = medication.consumeStock(amount)
+            record.stockDeductedAmount = consumption.deducted
+            if consumption.becameLow {
                 lowStockMedications.append(medication)
             }
         }

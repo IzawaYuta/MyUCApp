@@ -50,6 +50,11 @@ final class TakingMedicationModel {
     var medicationName: String = ""
     var doseAmount: Double = 1
     var doseUnitName: String = ""
+    
+    /// 記録したときに、実際に在庫から減らした量。
+    /// 在庫が足りないまま記録したときは、服用量より少ない。
+    /// 削除や編集で在庫を戻すときは、この量だけを戻す。
+    var stockDeductedAmount: Double = 0
 
     // MARK: 関連
 

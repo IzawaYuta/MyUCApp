@@ -29,6 +29,7 @@ struct MedicationPickSheet: View {
     
     @State private var selection: Set<UUID>
     @State private var amounts: [UUID: Double] = [:]    // 変えた服用量だけ入る(変えていなければ、登録された値)
+    @State private var showShortageAlert = false
     
     init(
         timeSlot: TakingTimeSlot,
@@ -76,6 +77,14 @@ struct MedicationPickSheet: View {
         .background(Theme.card.ignoresSafeArea())
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+        .alert("在庫が足りません", isPresented: $showShortageAlert) {
+            Button("キャンセル", role: .cancel) {}
+            Button("このまま記録する") {
+                save()
+            }
+        } message: {
+            Text(shortageLines.joined(separator: "\n") + "\nこのまま記録しますか？")
+        }
     }
     
     // MARK: 見出し
@@ -111,7 +120,11 @@ struct MedicationPickSheet: View {
         let count = selection.count
         let canConfirm = count > 0 && !hasInvalidAmount
         return Button {
-            save()
+            if shortageLines.isEmpty {
+                save()
+            } else {
+                showShortageAlert = true
+            }
         } label: {
             Text(count > 0 ? "確定（\(count)）" : "確定")
                 .font(.system(size: 16, weight: .bold))
@@ -166,6 +179,18 @@ struct MedicationPickSheet: View {
         
         onSave()
         dismiss()
+    }
+    
+    /// 選んだお薬のうち、在庫が足りないお薬の説明(1行ずつ)
+    private var shortageLines: [String] {
+        medications
+            .filter { selection.contains($0.id) }
+            .compactMap { medication in
+                let amount = amounts[medication.id] ?? medication.doseAmount
+                return medication.isStockShort(for: amount)
+                ? medication.stockShortageDescription(for: amount)
+                : nil
+            }
     }
     
     /// 選んだお薬の中に、服用量が 0 以下のものがあるか
@@ -240,6 +265,12 @@ private struct MedicationPickRow: View {
                     Text(medication.timing.title)
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.secondaryText)
+                    
+                    if let shortageText {
+                        Text(shortageText)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(Color.red)
+                    }
                 }
                 
                 Spacer(minLength: 0)
@@ -278,6 +309,20 @@ private struct MedicationPickRow: View {
     
     private var unitName: String {
         medication.doseUnit?.name ?? ""
+    }
+    
+    /// 在庫が足りないときの警告の文字(足りているとき、選んでいないとき、在庫管理がオフのときは nil)
+    private var shortageText: String? {
+        
+        guard isSelected, medication.isStockShort(for: amount) else { return nil }
+        
+        let stock = medication.stockAmount ?? 0
+        
+        if stock <= 0 {
+            return "在庫がありません"
+        }
+        
+        return "在庫が足りません(残り\(Medication.doseText(amount: stock, unitName: unitName)))"
     }
     
     private var checkbox: some View {

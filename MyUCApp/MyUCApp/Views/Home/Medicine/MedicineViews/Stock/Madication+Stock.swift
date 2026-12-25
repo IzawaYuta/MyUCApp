@@ -54,3 +54,32 @@ extension Medication {
         stockAmount = current + max(amount, 0)
     }
 }
+
+// MARK: - 在庫が足りないときの確認
+
+extension Medication {
+    
+    /// 服用しようとしている量に対して、在庫が足りないか(在庫管理がオンのときだけ)
+    func isStockShort(for amount: Double) -> Bool {
+        
+        guard isStockManagementEnabled else { return false }
+        
+        return amount > (stockAmount ?? 0)
+    }
+    
+    /// 在庫が足りないことを伝える、1行の説明。
+    /// 例: "ペンタサ錠:在庫 1錠、服用 2錠" / "ペンタサ錠:在庫がありません(服用 2錠)"
+    func stockShortageDescription(for amount: Double, label: String = "服用") -> String {
+        
+        let unitName = stockUnit?.name ?? ""
+        let stock = stockAmount ?? 0
+        let needed = Medication.doseText(amount: amount, unitName: unitName)
+        
+        if stock <= 0 {
+            return "\(name):在庫がありません(\(label) \(needed))"
+        }
+        
+        let stockText = Medication.doseText(amount: stock, unitName: unitName)
+        return "\(name):在庫 \(stockText)、\(label) \(needed)"
+    }
+}

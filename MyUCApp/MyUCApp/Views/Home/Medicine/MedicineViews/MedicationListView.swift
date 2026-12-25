@@ -9,6 +9,8 @@ struct MedicationListView: View {
     @State private var showAddFlow = false
     @State private var showMedicineSaveToast: Bool = false
     @State private var showMedicineChangeToast: Bool = false
+    @State private var showStockRefillSheet = false
+    @State private var showStockRefillToast = false
     
     @Query(sort: \Medication.createdAt) private var medications: [Medication]
     
@@ -61,14 +63,28 @@ struct MedicationListView: View {
                     }
                     .accessibilityLabel("お薬を追加")
                 }
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        showStockRefillSheet = true
+                    } label: {
+                        Image(systemName: "shippingbox")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(Theme.accent)
+                    }
+                    .accessibilityLabel("在庫を追加")
+                }
             }
             .sheet(isPresented: $showAddFlow) {
                 MedicationAddFlowView(onSave: { showMedicineSaveToast = true })
                     .interactiveDismissDisabled(true) //スワイプして閉じる無効化
             }
+            .sheet(isPresented: $showStockRefillSheet) {
+                StockRefillSheet(onSave: { showStockRefillToast = true })
+            }
         }
         .toast(isPresented: $showMedicineSaveToast, systemImage: "checkmark.circle.fill", message: "お薬を登録しました", color: .green)
         .toast(isPresented: $showMedicineChangeToast, systemImage: "checkmark.circle.fill", message: "変更を保存しました", color: .green, duration: 1.5)
+        .toast(isPresented: $showStockRefillToast, systemImage: "checkmark.circle.fill", message: "在庫を追加しました", color: .green, duration: 1.5)
     }
     
     // MARK: - 使用状態の切り替え

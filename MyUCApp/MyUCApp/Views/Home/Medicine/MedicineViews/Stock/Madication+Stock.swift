@@ -45,6 +45,14 @@ extension Medication {
         return StockConsumption(deducted: deducted, becameLow: !wasLow && isStockLow)
     }
     
+    /// 在庫を補充する(お薬を買い足したときなど)。在庫管理がオフのときは、何もしない。
+    func addStock(_ amount: Double) {
+        
+        guard isStockManagementEnabled, let current = stockAmount else { return }
+        
+        stockAmount = current + max(amount, 0)
+    }
+    
     /// 在庫を戻す(服用の記録を削除したときや、服用量を減らしたとき)。
     /// 在庫管理がオフのときは、何もしない。
     func restoreStock(_ amount: Double) {

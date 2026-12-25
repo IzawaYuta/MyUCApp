@@ -330,7 +330,8 @@ struct MedicationDetailView: View {
                     
                     detailRow(
                         title: "現在の在庫",
-                        value: stockText(medication.stockAmount)
+                        value: stockText(medication.stockAmount),
+                        badge: medication.isStockLow ? "不足" : nil
                     )
                     
                     detailDivider
@@ -425,7 +426,8 @@ struct MedicationDetailView: View {
     private func detailRow(
         title: String,
         value: String,
-        isEnabled: Bool? = nil
+        isEnabled: Bool? = nil,
+        badge: String? = nil
     ) -> some View {
         
         HStack {
@@ -435,6 +437,15 @@ struct MedicationDetailView: View {
                 .foregroundStyle(Theme.secondaryText)
             
             Spacer()
+            
+            if let badge {
+                Text(badge)
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Color.red)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .background(Color.red.opacity(0.12), in: Capsule())
+            }
             
             Text(value)
                 .font(.system(size: 14, weight: .semibold))

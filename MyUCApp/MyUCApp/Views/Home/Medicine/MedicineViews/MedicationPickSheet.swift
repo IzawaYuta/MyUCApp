@@ -143,7 +143,7 @@ struct MedicationPickSheet: View {
     /// お薬ごとに1件を作り、飲んだ時刻は、確定したいまにする。
     private func save() {
         
-        let now = Date()
+        let now = takenAtForSelectedDay()
         var lowStockMedications: [Medication] = []
         
         for medication in medications where selection.contains(medication.id) {
@@ -179,6 +179,21 @@ struct MedicationPickSheet: View {
         
         onSave()
         dismiss()
+    }
+    
+    /// 飲んだ時刻。選んだ日の日付に、いまの時刻を合わせる。
+    /// 今日を選んでいるときは、いまの日時と同じになる。
+    private func takenAtForSelectedDay() -> Date {
+        
+        let calendar = Calendar.current
+        let time = calendar.dateComponents([.hour, .minute, .second], from: Date())
+        
+        return calendar.date(
+            bySettingHour: time.hour ?? 0,
+            minute: time.minute ?? 0,
+            second: time.second ?? 0,
+            of: dailyRecord.date
+        ) ?? Date()
     }
     
     /// 選んだお薬のうち、在庫が足りないお薬の説明(1行ずつ)

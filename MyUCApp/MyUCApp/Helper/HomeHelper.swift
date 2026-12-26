@@ -7,8 +7,6 @@ struct HomeActions {
     var addBowelQuickly: () -> Void = {}
     var openBowelTypePicker: () -> Void = {}
     var openBowelHistory: () -> Void = {}
-    var tapMedication: (MedicationSlot) -> Void = { _ in }
-    var openMedicationHistory: () -> Void = {}
     var tapMeal: (MealType) -> Void = { _ in }
     var openMealHistory: () -> Void = {}
 }
@@ -248,8 +246,8 @@ struct SquareRecordButton: View {
 }
 
 struct MedicationCard: View {
-    let taken: Set<MedicationSlot>
-    let onTap: (MedicationSlot) -> Void
+    let taken: Set<TakingTimeSlot>
+    let onTap: (TakingTimeSlot) -> Void
     let onHistory: () -> Void
     
     var body: some View {
@@ -284,7 +282,7 @@ struct MedicationCard: View {
             }
             
             HStack(spacing: 0) {
-                ForEach(MedicationSlot.allCases) { slot in
+                ForEach(TakingTimeSlot.allCases) { slot in
                     let isDone = taken.contains(slot)
                     SquareRecordButton(
                         title: slot.title,

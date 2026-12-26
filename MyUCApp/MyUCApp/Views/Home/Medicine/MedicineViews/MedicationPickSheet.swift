@@ -1,12 +1,8 @@
 
 import SwiftUI
+import SwiftData
 
 // MARK: - ボタンを押したときの処理（今は空。後で記録の保存や閉じる処理をつなぐ）
-
-struct MedicationPickActions {
-    var close: () -> Void = {}
-    var confirm: ([UUID: Double]) -> Void = { _ in }
-}
 
 // MARK: - 飲んだお薬を選ぶシート
 
@@ -16,27 +12,35 @@ struct MedicationPickActions {
 struct MedicationPickSheet: View {
     
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
     
-    let medications: [Medication]
+    /// 使用中のお薬だけ(登録順)
+    @Query(filter: #Predicate<Medication> { $0.isActive }, sort: \Medication.createdAt)
+    private var medications: [Medication]
+    
+    /// どの時間帯(朝・昼・夕・ほか)の記録か
+    let timeSlot: TakingTimeSlot
+    
+    /// どの日の記録か
+    let dailyRecord: DailyRecord
+    
+    /// 記録を保存したあとに呼ぶ
+    var onSave: () -> Void
+    
     @State private var selection: Set<UUID>
-    @State private var amounts: [UUID: Double]      // お薬ごとの服用量(初期値は登録された値)
-    var actions: MedicationPickActions
+    @State private var amounts: [UUID: Double] = [:]    // 変えた服用量だけ入る(変えていなければ、登録された値)
+    @State private var showShortageAlert = false
     
-    /// 初期値は、ダミーの薬A・薬Bを選んだ状態（2つ選択）
     init(
-        medications: [Medication] = Medication.activeSamples,
-        selection: Set<UUID>? = nil,
-        actions: MedicationPickActions = MedicationPickActions()
+        timeSlot: TakingTimeSlot,
+        dailyRecord: DailyRecord,
+        selection: Set<UUID> = [],
+        onSave: @escaping () -> Void = {}
     ) {
-        self.medications = medications
-        _selection = State(initialValue: selection ?? Set(medications.prefix(2).map(\.id)))
-        _amounts = State(
-            initialValue: Dictionary(
-                medications.map { ($0.id, $0.dose.amount) },
-                uniquingKeysWith: { first, _ in first }
-            )
-        )
-        self.actions = actions
+        self.timeSlot = timeSlot
+        self.dailyRecord = dailyRecord
+        self.onSave = onSave
+        _selection = State(initialValue: selection)
     }
     
     var body: some View {
@@ -44,8 +48,12 @@ struct MedicationPickSheet: View {
             header
             
             ScrollView {
+                if medications.isEmpty {
+                    MedicationEmptyStateView(title: "使用中のお薬がありません")
+                }
+                
                 VStack(spacing: 8) {
-                    ForEach(medications.filter(\.isActive)) { medication in
+                    ForEach(medications) { medication in
                         MedicationPickRow(
                             medication: medication,
                             isSelected: selection.contains(medication.id),
@@ -69,6 +77,14 @@ struct MedicationPickSheet: View {
         .background(Theme.card.ignoresSafeArea())
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+        .alert("在庫が足りません", isPresented: $showShortageAlert) {
+            Button("キャンセル", role: .cancel) {}
+            Button("このまま記録する") {
+                save()
+            }
+        } message: {
+            Text(shortageLines.joined(separator: "\n") + "\nこのまま記録しますか？")
+        }
     }
     
     // MARK: 見出し
@@ -102,31 +118,106 @@ struct MedicationPickSheet: View {
     
     private var confirmButton: some View {
         let count = selection.count
+        let canConfirm = count > 0 && !hasInvalidAmount
         return Button {
-            actions.confirm(selectedAmounts)
-            dismiss()
+            if shortageLines.isEmpty {
+                save()
+            } else {
+                showShortageAlert = true
+            }
         } label: {
             Text(count > 0 ? "確定（\(count)）" : "確定")
                 .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .frame(height: 56)
-                .background(count > 0 ? Theme.accent : Color(hex: 0xC9D6D1), in: Capsule())
+                .background(canConfirm ? Theme.accent : Color(hex: 0xC9D6D1), in: Capsule())
         }
         .buttonStyle(.plain)
-        .disabled(count == 0)
+        .disabled(!canConfirm)
     }
     
     // MARK: 服用量
     
-    /// 選んだお薬だけの服用量
-    private var selectedAmounts: [UUID: Double] {
-        amounts.filter { selection.contains($0.key) }
+    /// 選んだお薬を、服用の記録として保存する。
+    /// お薬ごとに1件を作り、飲んだ時刻は、確定したいまにする。
+    private func save() {
+        
+        let now = takenAtForSelectedDay()
+        var lowStockMedications: [Medication] = []
+        
+        for medication in medications where selection.contains(medication.id) {
+            
+            let amount = amounts[medication.id] ?? medication.doseAmount
+            
+            let record = TakingMedicationModel(
+                medication: medication,
+                timeSlot: timeSlot,
+                amount: amount,
+                takenAt: now
+            )
+            
+            modelContext.insert(record)
+            record.dailyRecord = dailyRecord
+            
+            // 服用した分を、在庫から減らす(足りないときは、在庫の分だけ)。
+            // 実際に減らした量を、記録に残す。残量以下になったお薬は、あとで通知する
+            let consumption = medication.consumeStock(amount)
+            record.stockDeductedAmount = consumption.deducted
+            if consumption.becameLow {
+                lowStockMedications.append(medication)
+            }
+        }
+        
+        if !lowStockMedications.isEmpty {
+            Task {
+                for medication in lowStockMedications {
+                    await StockAlertNotifier.notifyLowStock(for: medication)
+                }
+            }
+        }
+        
+        onSave()
+        dismiss()
+    }
+    
+    /// 飲んだ時刻。選んだ日の日付に、いまの時刻を合わせる。
+    /// 今日を選んでいるときは、いまの日時と同じになる。
+    private func takenAtForSelectedDay() -> Date {
+        
+        let calendar = Calendar.current
+        let time = calendar.dateComponents([.hour, .minute, .second], from: Date())
+        
+        return calendar.date(
+            bySettingHour: time.hour ?? 0,
+            minute: time.minute ?? 0,
+            second: time.second ?? 0,
+            of: dailyRecord.date
+        ) ?? Date()
+    }
+    
+    /// 選んだお薬のうち、在庫が足りないお薬の説明(1行ずつ)
+    private var shortageLines: [String] {
+        medications
+            .filter { selection.contains($0.id) }
+            .compactMap { medication in
+                let amount = amounts[medication.id] ?? medication.doseAmount
+                return medication.isStockShort(for: amount)
+                ? medication.stockShortageDescription(for: amount)
+                : nil
+            }
+    }
+    
+    /// 選んだお薬の中に、服用量が 0 以下のものがあるか
+    private var hasInvalidAmount: Bool {
+        medications
+            .filter { selection.contains($0.id) }
+            .contains { (amounts[$0.id] ?? $0.doseAmount) <= 0 }
     }
     
     private func amountBinding(for medication: Medication) -> Binding<Double> {
         Binding(
-            get: { amounts[medication.id] ?? medication.dose.amount },
+            get: { amounts[medication.id] ?? medication.doseAmount },
             set: { amounts[medication.id] = $0 }
         )
     }
@@ -189,6 +280,12 @@ private struct MedicationPickRow: View {
                     Text(medication.timing.title)
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.secondaryText)
+                    
+                    if let shortageText {
+                        Text(shortageText)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(Color.red)
+                    }
                 }
                 
                 Spacer(minLength: 0)
@@ -196,7 +293,7 @@ private struct MedicationPickRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(medication.name) \(Dose(amount: amount, unit: medication.dose.unit).text)")
+        .accessibilityLabel("\(medication.name) \(Medication.doseText(amount: amount, unitName: unitName))")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
     
@@ -211,12 +308,36 @@ private struct MedicationPickRow: View {
                 .foregroundStyle(Theme.accentDark)
                 .frame(width: 56, height: 36)
                 .background(Theme.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay {
+                    if isSelected && amount <= 0 {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(Color.red, lineWidth: 1.5)
+                    }
+                }
             
-            Text(medication.dose.unit)
+            Text(unitName)
                 .font(.system(size: 15, weight: .bold))
                 .foregroundStyle(Theme.accentDark)
                 .fixedSize()
         }
+    }
+    
+    private var unitName: String {
+        medication.doseUnit?.name ?? ""
+    }
+    
+    /// 在庫が足りないときの警告の文字(足りているとき、選んでいないとき、在庫管理がオフのときは nil)
+    private var shortageText: String? {
+        
+        guard isSelected, medication.isStockShort(for: amount) else { return nil }
+        
+        let stock = medication.stockAmount ?? 0
+        
+        if stock <= 0 {
+            return "在庫がありません"
+        }
+        
+        return "在庫が足りません(残り\(Medication.doseText(amount: stock, unitName: unitName)))"
     }
     
     private var checkbox: some View {
@@ -236,12 +357,20 @@ private struct MedicationPickRow: View {
 }
 
 // MARK: - プレビュー（ホーム画面の上にシートを出した状態）
-
-struct MedicationPickSheet_Previews: PreviewProvider {
-    static var previews: some View {
-        HomeRecordView()
-            .sheet(isPresented: .constant(true)) {
-                MedicationPickSheet()
-            }
-    }
+#Preview("飲んだお薬を選ぶ") {
+    let container = makeListPreviewContainer(withSamples: true)
+    let record = makePreviewDailyRecord(in: container.mainContext)
+    
+    HomeRecordView()
+        .sheet(isPresented: .constant(true)) {
+            MedicationPickSheet(timeSlot: .morning, dailyRecord: record)
+        }
+        .modelContainer(container)
 }
+
+private func makePreviewDailyRecord(in context: ModelContext) -> DailyRecord {
+    let record = DailyRecord()
+    context.insert(record)
+    return record
+}
+

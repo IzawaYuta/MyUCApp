@@ -1,9 +1,14 @@
 
 import SwiftUI
+import SwiftData
 
 struct HomeRecordView: View {
     
+    @Environment(\.modelContext) private var modelContext
+    
+    /// 選んでいる日付(日付を選ぶ画面は、あとで作る)
     @State private var date: Date = Date()
+
     let locale = Locale(identifier: "ja_JP")
     
     var actions: HomeActions = HomeActions()
@@ -14,7 +19,7 @@ struct HomeRecordView: View {
     @State private var showStoolHistoryView: Bool = false///排便履歴シート
     @State private var showStoolTypeSheetView: Bool = false ///排便種類シート
     @State private var showStoolTypeToast: Bool = false ///排便種類トースト
-    @State private var showMedicationPickSheet: Bool = false ///服用記録シート
+    @State private var medicationPickTarget: MedicationPickTarget? ///服用記録シート(選んだ日と時間帯)
     @State private var showMedicationHistoryView: Bool = false ///服用履歴シート
     @State private var showMealEntryView: Bool = false ///食事記録シート
     
@@ -59,10 +64,15 @@ struct HomeRecordView: View {
                         onHistory: { showStoolHistoryView = true }
                     )
                     
-                    MedicationCard(
-                        taken: data.takenMedicationSlots,
-                        onTap: { _ in showMedicationPickSheet = true},
-                        onHistory: { showMedicationHistoryView = true}
+                    MedicationRecordCard(
+                        date: date,
+                        onTap: { slot in
+                            medicationPickTarget = MedicationPickTarget(
+                                timeSlot: slot,
+                                dailyRecord: DailyRecord.fetchOrCreate(for: date, in: modelContext)
+                            )
+                        },
+                        onHistory: { showMedicationHistoryView = true }
                     )
                     MealCard(
                         recorded: data.recordedMeals,
@@ -90,11 +100,11 @@ struct HomeRecordView: View {
             .sheet(isPresented: $showStoolTypeSheetView) {
                 StoolTypeSheetView(showStoolTypeToast: $showStoolTypeToast)
             }
-            .sheet(isPresented: $showMedicationPickSheet) {
-                MedicationPickSheet()
+            .sheet(item: $medicationPickTarget) { target in
+                MedicationPickSheet(timeSlot: target.timeSlot, dailyRecord: target.dailyRecord)
             }
             .sheet(isPresented: $showMedicationHistoryView) {
-                MedicationHistoryView()
+                MedicationHistoryView(date: date)
             }
             .fullScreenCover(isPresented: $showMealEntryView) {
                 MealEntryView()
@@ -113,6 +123,14 @@ struct HomeRecordView: View {
             color: .green
         )
     }
+}
+
+// MARK: - 服用記録シートに渡す内容(選んだ日の記録と、押した時間帯)
+
+private struct MedicationPickTarget: Identifiable {
+    let id = UUID()
+    let timeSlot: TakingTimeSlot
+    let dailyRecord: DailyRecord
 }
 
 #Preview {

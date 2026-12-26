@@ -1,5 +1,6 @@
 
 import SwiftUI
+import SwiftData
 
 // MARK: - STEP 4 在庫管理
 
@@ -24,8 +25,14 @@ struct MedicationStockFields: View {
     
     @Binding var draft: MedicationDraft
     
+    @Query(sort: \MedicationUnit.sortOrder) private var units: [MedicationUnit]
+    
+    /// 在庫の単位の名前。服用の単位と同じ(見つからないときは、先頭の単位)
+    private var stockUnitName: String {
+        (units.first { $0.id == draft.doseUnitID } ?? units.first)?.name ?? ""
+    }
+    
     var body: some View {
-        
         VStack(alignment: .leading, spacing: 24) {
             
             Toggle(
@@ -54,12 +61,17 @@ struct MedicationStockFields: View {
             
             MedicationStepSectionTitle(title: "現在の在庫", required: false)
             
-            MedicationAmountField(
-                placeholder: "0",
-                amount: $draft.stockAmount,
-                unit: $draft.stockUnit,
-                units: $draft.units
-            )
+            HStack(spacing: 12) {
+                
+                MedicationNumberField(
+                    placeholder: "0",
+                    value: $draft.stockAmount
+                )
+                
+                Text(stockUnitName)
+                    .font(.system(size: 15))
+                    .foregroundStyle(Theme.secondaryText)
+            }
         }
     }
     
@@ -73,7 +85,7 @@ struct MedicationStockFields: View {
                 
                 Toggle(
                     "在庫通知を使用する",
-                    isOn: $draft.isStockNotificationEnabled
+                    isOn: $draft.isStockAlertEnabled
                 )
                 .tint(Theme.accent)
                 
@@ -82,7 +94,7 @@ struct MedicationStockFields: View {
                     .foregroundStyle(Color.gray)
             }
             
-            if draft.isStockNotificationEnabled {
+            if draft.isStockAlertEnabled {
                 alertAmountField
             }
         }
@@ -101,7 +113,7 @@ struct MedicationStockFields: View {
                     value: $draft.stockAlertAmount
                 )
                 
-                Text(draft.stockUnit)
+                Text(stockUnitName)
                     .font(.system(size: 15))
                     .foregroundStyle(Theme.secondaryText)
             }
@@ -113,6 +125,7 @@ struct MedicationStockFields: View {
 
 #Preview("STEP 4 - 在庫管理") {
     MedicationStockPreview()
+        .modelContainer(makeUnitPreviewContainer())
 }
 
 private struct MedicationStockPreview: View {
@@ -120,9 +133,8 @@ private struct MedicationStockPreview: View {
     @State private var draft = MedicationDraft(
         isStockManagementEnabled: true,
         stockAmount: 30,
-        stockUnit: "錠",
-        stockAlertAmount: 10,
-        isStockNotificationEnabled: true
+        isStockAlertEnabled: true,
+        stockAlertAmount: 10
     )
     
     var body: some View {

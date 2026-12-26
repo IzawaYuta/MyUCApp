@@ -1,67 +1,94 @@
 
 import SwiftUI
+import SwiftData
+import UIKit
 
 // MARK: - お薬詳細画面
 
 struct MedicationDetailView: View {
     
-    let onSave: (Medication) -> Void
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
     
-    @State private var medication: Medication
-    @State private var draft: MedicationDraft               // 表示用
+    /// 表示するお薬(SwiftData のモデル。内容が変わると、画面も自動で更新される)
+    let medication: Medication
+    
+    /// 編集して保存したあとに呼ぶ(保存は、この画面の中で済ませています)
+    let onSave: () -> Void
+    
     @State private var editingDraft = MedicationDraft()     // 編集中
     @State private var isEditing = false
+    @State private var saveErrorMessage: String?
+    @State private var showDeleteAlert = false
+    @State private var isDeleting = false
     
     init(
         medication: Medication,
-        onSave: @escaping (Medication) -> Void = { _ in }
+        onSave: @escaping () -> Void = {}
     ) {
+        self.medication = medication
         self.onSave = onSave
-        _medication = State(initialValue: medication)
-        _draft = State(initialValue: MedicationDraft(medication: medication))
     }
     
     private var hasMemo: Bool {
-        !draft.memo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !(medication.memo ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
     
-    /// 保存できる条件(名前・服用量・「その他」のタイミング)
-    private var canSave: Bool {
-        
-        let hasName = !editingDraft.name
-            .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        
-        let hasTiming = editingDraft.timing != .other
-        || !editingDraft.customTiming
-            .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        
-        return hasName && editingDraft.amount > 0 && hasTiming
+    private var isShowingSaveError: Binding<Bool> {
+        Binding(
+            get: { saveErrorMessage != nil },
+            set: { if !$0 { saveErrorMessage = nil } }
+        )
     }
     
     // MARK: - Body
     
     var body: some View {
         
-        ScrollView {
+        Group {
             
-            VStack(alignment: .leading, spacing: 18) {
+            if isDeleting {
                 
-                basicInfo
-                doseSection
-                notificationSection
-                stockSection
+                // 削除中は、お薬のデータを読まない(消えたデータを読んで、落ちるのを防ぐ)
+                Color.clear
                 
-                if isEditing || hasMemo {
-                    memoSection
+            } else {
+                
+                ScrollView {
+                    
+                    VStack(alignment: .leading, spacing: 18) {
+                        
+                        basicInfo
+                        doseSection
+                        notificationSection
+                        stockSection
+                        
+                        if isEditing || hasMemo {
+                            memoSection
+                        }
+                    }
+                    .padding(18)
                 }
             }
-            .padding(18)
         }
         .background(Theme.card.ignoresSafeArea())
         .navigationTitle(isEditing ? "お薬を編集" : "お薬詳細")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(isEditing)
         .toolbar { toolbarContent }
+        .alert("保存できません", isPresented: isShowingSaveError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(saveErrorMessage ?? "")
+        }
+        .alert("お薬を削除", isPresented: $showDeleteAlert) {
+            Button("キャンセル", role: .cancel) {}
+            Button("削除", role: .destructive) {
+                deleteMedication()
+            }
+        } message: {
+            Text(deleteMessage)
+        }
     }
     
     // MARK: - ツールバー
@@ -84,18 +111,56 @@ struct MedicationDetailView: View {
                 }
                 .fontWeight(.bold)
                 .foregroundStyle(Theme.accent)
-                .disabled(!canSave)
+                .disabled(!editingDraft.isValid)
             }
             
         } else {
             
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                
+                Menu {
+                    
+                    Button {
+                        medication.isActive.toggle()
+                        try? modelContext.save()
+                        rescheduleNotifications()
+                    } label: {
+                        Label(
+                            isMedicationActive ? "使用中をやめる" : "使用中にする",
+                            systemImage: isMedicationActive ? "pause.circle" : "checkmark.circle"
+                        )
+                    }
+                    
+                    Button(role: .destructive) {
+                        showDeleteAlert = true
+                    } label: {
+                        Label("削除", systemImage: "trash")
+                    }
+                    
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .foregroundStyle(Theme.accent)
+                
                 Button("編集") {
                     startEditing()
                 }
                 .foregroundStyle(Theme.accent)
             }
         }
+    }
+    
+    /// 削除の確認の文。削除中は、お薬のデータを読まない
+    private var deleteMessage: String {
+        
+        guard !isDeleting else { return "" }
+        
+        return "\(medication.name)を削除しますか？\n服用の記録は、残ります。"
+    }
+    
+    /// メニューの表示用。削除中は、お薬のデータを読まない
+    private var isMedicationActive: Bool {
+        isDeleting ? true : medication.isActive
     }
     
     // MARK: - 編集の開始と保存
@@ -105,18 +170,51 @@ struct MedicationDetailView: View {
         isEditing = true
     }
     
+    /// 編集中の内容を、お薬に上書きする。
+    /// キャンセルしたときは、下書きを捨てるだけなので、お薬は変わらない。
     private func saveChanges() {
         
-        guard canSave else { return }
+        if let error = editingDraft.validationErrors.first {
+            saveErrorMessage = error.message
+            return
+        }
         
-        var result = Medication(draft: editingDraft)
-        result.id = medication.id
-        result.isActive = medication.isActive
+        editingDraft.apply(to: medication, in: modelContext)
+        rescheduleNotifications()
         
-        medication = result
-        draft = MedicationDraft(medication: result)
-        onSave(result)
+        onSave()
         isEditing = false
+    }
+    
+    // MARK: - 削除
+    
+    /// お薬を削除する。服用の記録は残る(記録には、名前・服用量・単位のコピーがある)。
+    /// 削除したお薬を、この画面が表示し続けて、落ちることがないように、
+    /// 先に画面を閉じてから、少し待って削除する。
+    private func deleteMedication() {
+        
+        let target = medication
+        let context = modelContext
+        
+        // 先に印を付けて、画面を、お薬のデータを読まない表示に切り替えてから、削除する
+        isDeleting = true
+        dismiss()
+        
+        Task { @MainActor in
+            await Task.yield()
+            
+            context.delete(target)
+            try? context.save()
+            await MedicationNotificationScheduler.reschedule(in: context)
+        }
+    }
+    
+    // MARK: - 通知の予約
+    
+    /// 服用通知の予約を、最新のお薬の状態に作り直す
+    private func rescheduleNotifications() {
+        let context = modelContext
+        Task { await MedicationNotificationScheduler.reschedule(in: context) }
     }
     
     // MARK: - 基本情報
@@ -137,7 +235,7 @@ struct MedicationDetailView: View {
             
             Group {
                 
-                if let image = draft.image {
+                if let image = medication.imageData.flatMap({ UIImage(data: $0) }) {
                     
                     Image(uiImage: image)
                         .resizable()
@@ -156,11 +254,11 @@ struct MedicationDetailView: View {
             .frame(maxWidth: .infinity)
             .chipBackground(cornerRadius: 18)
             
-            Text(draft.name)
+            Text(medication.name)
                 .font(.system(size: 21, weight: .bold))
                 .foregroundStyle(Theme.primaryText)
                 .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity, alignment: .center)
+                .frame(maxWidth: .infinity, alignment: .center)
         }
     }
     
@@ -178,7 +276,7 @@ struct MedicationDetailView: View {
                 
                 detailRow(
                     title: "1回の服用量",
-                    value: Dose(amount: draft.amount, unit: draft.unit).text
+                    value: medication.doseText
                 )
                 
                 detailDivider
@@ -194,14 +292,14 @@ struct MedicationDetailView: View {
     /// 「その他」のときは、入力された文字を表示する
     private var timingText: String {
         
-        let customTiming = draft.customTiming
+        let customTiming = (medication.customTiming ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         
-        if draft.timing == .other, !customTiming.isEmpty {
+        if medication.timing == .other, !customTiming.isEmpty {
             return customTiming
         }
         
-        return draft.timing.title
+        return medication.timing.title
     }
     
     // MARK: - 服用通知
@@ -214,7 +312,7 @@ struct MedicationDetailView: View {
                 
                 MedicationNotificationFields(draft: $editingDraft)
                 
-            } else if draft.notifications.isEmpty {
+            } else if sortedReminders.isEmpty {
                 
                 detailRow(
                     title: "通知設定",
@@ -224,11 +322,11 @@ struct MedicationDetailView: View {
                 
             } else {
                 
-                ForEach(draft.notifications) { notification in
+                ForEach(sortedReminders) { reminder in
                     
                     detailRow(
-                        title: notification.title,
-                        value: notification.time.formatted(
+                        title: reminder.title,
+                        value: reminder.timeDate.formatted(
                             date: .omitted,
                             time: .shortened
                         ),
@@ -237,6 +335,12 @@ struct MedicationDetailView: View {
                 }
             }
         }
+    }
+    
+    /// 時間の順に並べた通知
+    private var sortedReminders: [MedicationReminder] {
+        (medication.reminders ?? [])
+            .sorted { ($0.hour, $0.minute) < ($1.hour, $1.minute) }
     }
     
     // MARK: - 在庫管理
@@ -251,28 +355,29 @@ struct MedicationDetailView: View {
                 
             } else {
                 
-                if draft.isStockManagementEnabled {
+                if medication.isStockManagementEnabled {
                     
                     detailRow(
                         title: "現在の在庫",
-                        value: stockText(draft.stockAmount)
+                        value: stockText(medication.stockAmount),
+                        badge: medication.isStockLow ? "不足" : nil
                     )
                     
                     detailDivider
                     
                     detailRow(
                         title: "在庫通知",
-                        value: onOffText(draft.isStockNotificationEnabled),
-                        isEnabled: draft.isStockNotificationEnabled
+                        value: onOffText(medication.isStockAlertEnabled),
+                        isEnabled: medication.isStockAlertEnabled
                     )
                     
-                    if draft.isStockNotificationEnabled {
+                    if medication.isStockAlertEnabled {
                         
                         detailDivider
                         
                         detailRow(
                             title: "通知する残量",
-                            value: stockText(draft.stockAlertAmount)
+                            value: stockText(medication.stockAlertAmount)
                         )
                     }
                 } else {
@@ -299,7 +404,7 @@ struct MedicationDetailView: View {
                 
             } else {
                 
-                Text(draft.memo)
+                Text(medication.memo ?? "")
                     .font(.system(size: 14))
                     .foregroundStyle(Theme.primaryText)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -350,7 +455,8 @@ struct MedicationDetailView: View {
     private func detailRow(
         title: String,
         value: String,
-        isEnabled: Bool? = nil
+        isEnabled: Bool? = nil,
+        badge: String? = nil
     ) -> some View {
         
         HStack {
@@ -360,6 +466,15 @@ struct MedicationDetailView: View {
                 .foregroundStyle(Theme.secondaryText)
             
             Spacer()
+            
+            if let badge {
+                Text(badge)
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Color.red)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .background(Color.red.opacity(0.12), in: Capsule())
+            }
             
             Text(value)
                 .font(.system(size: 14, weight: .semibold))
@@ -390,41 +505,51 @@ struct MedicationDetailView: View {
         isOn ? "ON" : "未設定"
     }
     
-    private func stockText(_ amount: Double) -> String {
-        "\(amount.formatted())\(draft.stockUnit)"
+    /// 在庫数や残量と、在庫の単位。例: "30錠"
+    private func stockText(_ amount: Double?) -> String {
+        "\((amount ?? 0).formatted())\(medication.stockUnit?.name ?? "")"
     }
 }
 
 // MARK: - Preview
 
 #Preview("お薬詳細") {
+    let container = makeUnitPreviewContainer()
+    let medication = makePreviewMedication(in: container.mainContext)
+    
     NavigationStack {
-        MedicationDetailView(
-            medication: Medication(
-                name: "薬A",
-                dose: Dose(amount: 2, unit: "錠"),
-                timing: .afterMeal,
-                notifications: [
-                    MedicationNotification(
-                        title: "朝の服薬",
-                        time: Calendar.current.date(
-                            from: DateComponents(hour: 8, minute: 0)
-                        ) ?? Date()
-                    ),
-                    MedicationNotification(
-                        title: "夜の服薬",
-                        time: Calendar.current.date(
-                            from: DateComponents(hour: 20, minute: 0)
-                        ) ?? Date()
-                    )
-                ],
-                isStockManagementEnabled: true,
-                stockAmount: 30,
-                stockUnit: "錠",
-                stockAlertAmount: 10,
-                isStockNotificationEnabled: true,
-                memo: "食後に水またはぬるま湯で服用する"
-            )
-        )
+        MedicationDetailView(medication: medication)
     }
+    .modelContainer(container)
+}
+
+private func makePreviewMedication(in context: ModelContext) -> Medication {
+    
+    let units = (try? context.fetch(
+        FetchDescriptor<MedicationUnit>(sortBy: [SortDescriptor(\.sortOrder)])
+    )) ?? []
+    
+    let tablet = units.first
+    
+    let medication = Medication(
+        name: "薬A",
+        doseAmount: 2,
+        doseUnit: tablet,
+        timing: .afterMeal
+    )
+    context.insert(medication)
+    
+    medication.reminders = [
+        MedicationReminder(title: "朝の服薬", hour: 8, minute: 0),
+        MedicationReminder(title: "夜の服薬", hour: 20, minute: 0)
+    ]
+    
+    medication.isStockManagementEnabled = true
+    medication.stockAmount = 30
+    medication.isStockAlertEnabled = true
+    medication.stockAlertAmount = 10
+    
+    medication.memo = "食後に水またはぬるま湯で服用する"
+    
+    return medication
 }

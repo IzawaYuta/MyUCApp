@@ -95,19 +95,9 @@ enum MealType: CaseIterable, Identifiable {
 
 // MARK: - 服用のタイミング
 
-enum MedicationSlot: CaseIterable, Identifiable {
-    case morning, noon, evening, other
-    
-    var id: Self { self }
-    
-    var title: String {
-        switch self {
-        case .morning: return "朝"
-        case .noon:    return "昼"
-        case .evening: return "夕"
-        case .other:   return "ほか"
-        }
-    }
+// MARK: - 服用の時間帯(画面用の表示)
+
+extension TakingTimeSlot {
     
     var symbol: String {
         switch self {
@@ -120,44 +110,22 @@ enum MedicationSlot: CaseIterable, Identifiable {
     
     /// 未記録のときの背景色
     var lightColor: Color {
-        switch self {
-        case .morning:
-            return Color.clear
-        case .noon:
-            return Color.clear
-        case .evening:
-            return Color.clear
-        case .other:
-            return Color.clear
-        }
+        Color.clear
     }
     
-    /// 未記録の背景色・文字色
+    /// 記録済みの背景色・文字色
     var strongColor: Color {
         switch self {
-        case .morning:
-            return Color(hex: 0xe77A00)
-        case .noon:
-            return Color(hex: 0x00B8B8)
-        case .evening:
-            return Color(hex: 0x4F27BF)
-        case .other:
-            return Color(hex: 0x800000)
+        case .morning: return Color(hex: 0xe77A00)
+        case .noon:    return Color(hex: 0x00B8B8)
+        case .evening: return Color(hex: 0x4F27BF)
+        case .other:   return Color(hex: 0x800000)
         }
     }
     
     /// 未記録のときの枠線の色
     var borderColor: Color {
-        switch self {
-        case .morning:
-            return Color(hex: 0xe77A00)
-        case .noon:
-            return Color(hex: 0x00B8B8)
-        case .evening:
-            return Color(hex: 0x4F27BF)
-        case .other:
-            return Color(hex: 0x800000)
-        }
+        strongColor
     }
 }
 
@@ -175,7 +143,6 @@ struct NextVisit {
 struct HomeDisplayData {
     var today: Date
     var bowelCount: Int
-    var takenMedicationSlots: Set<MedicationSlot>
     var recordedMeals: Set<MealType>
     var nextVisit: NextVisit
 }
@@ -191,7 +158,6 @@ extension HomeDisplayData {
         return HomeDisplayData(
             today: today,
             bowelCount: 2,
-            takenMedicationSlots: [],
             recordedMeals: [.breakfast, .lunch, .dinner, .snack],
             nextVisit: NextVisit(
                 hospitalName: "○○総合病院",

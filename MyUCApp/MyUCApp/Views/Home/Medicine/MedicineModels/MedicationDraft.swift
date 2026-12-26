@@ -9,7 +9,8 @@ import UIKit
 /// 保存するときに、`apply(to:in:)` で `Medication` に書き込みます。
 struct MedicationDraft {
     
-    var image: UIImage?
+    var image: UIImage?         // 画面に表示する画像
+    var imageData: Data?        // 保存する画像のデータ(選んだ時点で、小さい JPEG に変換したもの)
     var name = ""
     
     var doseAmount: Double = 1
@@ -84,7 +85,7 @@ extension MedicationDraft {
     init(medication: Medication) {
         self.init(
             image: medication.imageData.flatMap { UIImage(data: $0) },
-            name: medication.name,
+            imageData: medication.imageData,
             doseAmount: medication.doseAmount,
             doseUnitID: medication.doseUnit?.id,
             timing: medication.timing,
@@ -144,7 +145,7 @@ extension MedicationDraft {
             FetchDescriptor<MedicationUnit>(sortBy: [SortDescriptor(\.sortOrder)])
         )) ?? []
         
-        medication.imageData = image?.jpegData(compressionQuality: 0.8)
+        medication.imageData = imageData
         medication.name = name
         
         medication.doseAmount = doseAmount

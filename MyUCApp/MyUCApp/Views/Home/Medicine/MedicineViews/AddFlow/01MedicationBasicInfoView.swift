@@ -103,12 +103,19 @@ struct MedicationBasicInfoFields: View {
     
     private func loadImage() async {
         
-        guard let data = try? await selectedPhoto?.loadTransferable(type: Data.self),
-              let image = UIImage(data: data) else {
+        guard let data = try? await selectedPhoto?.loadTransferable(type: Data.self) else {
             return
         }
         
+        // 縮小と変換は、画面が止まらないように、別のところで行う(1回だけ)
+        let jpegData = await Task.detached(priority: .userInitiated) {
+            MedicationImageProcessor.makeJPEGData(from: data)
+        }.value
+        
+        guard let jpegData, let image = UIImage(data: jpegData) else { return }
+        
         await MainActor.run {
+            draft.imageData = jpegData
             draft.image = image
         }
     }

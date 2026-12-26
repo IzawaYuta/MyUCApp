@@ -153,12 +153,12 @@ struct MedicationPickSheet: View {
             let record = TakingMedicationModel(
                 medication: medication,
                 timeSlot: timeSlot,
+                dailyRecord: dailyRecord,
                 amount: amount,
                 takenAt: now
             )
             
             modelContext.insert(record)
-            record.dailyRecord = dailyRecord
             
             // 服用した分を、在庫から減らす(足りないときは、在庫の分だけ)。
             // 実際に減らした量を、記録に残す。残量以下になったお薬は、あとで通知する

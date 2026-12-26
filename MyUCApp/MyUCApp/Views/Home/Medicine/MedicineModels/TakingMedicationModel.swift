@@ -62,20 +62,20 @@ final class TakingMedicationModel {
     /// 逆方向(お薬側の takingRecords)は Medication で定義しています。
     var medication: Medication?
 
-    /// どの日の記録か。
+    /// どの日の記録か。結び付け忘れを防ぐため、`init` で必ず受け取ります。
     /// 逆方向(DailyRecord 側の takingMedications)は DailyRecord で定義します。
     var dailyRecord: DailyRecord?
-
-    // MARK: 初期化
-
-    /// `amount` を省略すると、お薬に登録されている1回の服用量になります。
+    
+    // ...
     init(
         medication: Medication,
         timeSlot: TakingTimeSlot,
+        dailyRecord: DailyRecord,
         amount: Double? = nil,
         takenAt: Date = Date()
     ) {
         self.medication = medication
+        self.dailyRecord = dailyRecord
         self.timeSlotRawValue = timeSlot.rawValue
         self.takenAt = takenAt
 

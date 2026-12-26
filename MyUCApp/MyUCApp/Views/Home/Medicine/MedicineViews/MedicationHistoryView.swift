@@ -436,10 +436,10 @@ private func makeHistoryPreviewContainer() -> ModelContainer {
         let record = TakingMedicationModel(
             medication: medications[index],
             timeSlot: slot,
+            dailyRecord: dailyRecord,
             takenAt: takenAt
         )
         context.insert(record)
-        record.dailyRecord = dailyRecord
     }
     
     return container

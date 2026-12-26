@@ -20,6 +20,7 @@ struct MedicationDetailView: View {
     @State private var isEditing = false
     @State private var saveErrorMessage: String?
     @State private var showDeleteAlert = false
+    @State private var isDeleting = false
     
     init(
         medication: Medication,
@@ -44,20 +45,31 @@ struct MedicationDetailView: View {
     
     var body: some View {
         
-        ScrollView {
+        Group {
             
-            VStack(alignment: .leading, spacing: 18) {
+            if isDeleting {
                 
-                basicInfo
-                doseSection
-                notificationSection
-                stockSection
+                // 削除中は、お薬のデータを読まない(消えたデータを読んで、落ちるのを防ぐ)
+                Color.clear
                 
-                if isEditing || hasMemo {
-                    memoSection
+            } else {
+                
+                ScrollView {
+                    
+                    VStack(alignment: .leading, spacing: 18) {
+                        
+                        basicInfo
+                        doseSection
+                        notificationSection
+                        stockSection
+                        
+                        if isEditing || hasMemo {
+                            memoSection
+                        }
+                    }
+                    .padding(18)
                 }
             }
-            .padding(18)
         }
         .background(Theme.card.ignoresSafeArea())
         .navigationTitle(isEditing ? "お薬を編集" : "お薬詳細")
@@ -75,7 +87,7 @@ struct MedicationDetailView: View {
                 deleteMedication()
             }
         } message: {
-            Text("\(medication.name)を削除しますか？\n服用の記録は、残ります。")
+            Text(deleteMessage)
         }
     }
     
@@ -114,8 +126,8 @@ struct MedicationDetailView: View {
                         rescheduleNotifications()
                     } label: {
                         Label(
-                            medication.isActive ? "使用中をやめる" : "使用中にする",
-                            systemImage: medication.isActive ? "pause.circle" : "checkmark.circle"
+                            isMedicationActive ? "使用中をやめる" : "使用中にする",
+                            systemImage: isMedicationActive ? "pause.circle" : "checkmark.circle"
                         )
                     }
                     
@@ -136,6 +148,19 @@ struct MedicationDetailView: View {
                 .foregroundStyle(Theme.accent)
             }
         }
+    }
+    
+    /// 削除の確認の文。削除中は、お薬のデータを読まない
+    private var deleteMessage: String {
+        
+        guard !isDeleting else { return "" }
+        
+        return "\(medication.name)を削除しますか？\n服用の記録は、残ります。"
+    }
+    
+    /// メニューの表示用。削除中は、お薬のデータを読まない
+    private var isMedicationActive: Bool {
+        isDeleting ? true : medication.isActive
     }
     
     // MARK: - 編集の開始と保存
@@ -171,12 +196,16 @@ struct MedicationDetailView: View {
         let target = medication
         let context = modelContext
         
+        // 先に印を付けて、画面を、お薬のデータを読まない表示に切り替えてから、削除する
+        isDeleting = true
         dismiss()
         
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+        Task { @MainActor in
+            await Task.yield()
+            
             context.delete(target)
             try? context.save()
-            Task { await MedicationNotificationScheduler.reschedule(in: context) }
+            await MedicationNotificationScheduler.reschedule(in: context)
         }
     }
     
